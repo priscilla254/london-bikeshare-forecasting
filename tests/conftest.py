@@ -24,4 +24,3 @@ def weather_raw() -> dict:
 def no_sleep(monkeypatch):
     """Make retry backoff instant."""
     monkeypatch.setattr("bikeshare.ingest.http.time.sleep", lambda _s: None)
-
