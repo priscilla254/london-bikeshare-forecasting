@@ -17,6 +17,7 @@ pytest tests/test_quality.py::test_many_stale_stations_fail   # single test
 pytest -m live                              # only the tests that hit real APIs
 ruff check . && ruff format --check .       # CI runs exactly these plus pytest
 python -m bikeshare.ingest.run --data-dir data -v   # collect one real snapshot
+git fetch origin data && git worktree add data data # check out the collected-data branch as ./data
 ```
 
 `TFL_APP_KEY` (env var) is optional; everything works without it.
