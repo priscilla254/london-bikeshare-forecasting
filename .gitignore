@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+
+# Local data (collected data lives on the `data` branch, not `main`)
+data/
+data-branch/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bikeshare"
+version = "0.1.0"
+description = "Forecast London bike-share shortages and test a simulated rebalancing incentive."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.1",
+    "pyarrow>=14",
+    "duckdb>=1.0",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+# Later stages (forecast, experiment, dashboard). Not needed for ingestion.
+model = ["lightgbm>=4", "statsmodels>=0.14", "streamlit>=1.30", "scikit-learn>=1.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Live-API tests are skipped by default. Run them with: pytest -m live
+addopts = "-m 'not live'"
+markers = ["live: calls real external APIs (skipped by default)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# E/F: pycodestyle + pyflakes, I: import sorting, UP: modern syntax, B: likely bugs
+select = ["E", "F", "I", "UP", "B"]
