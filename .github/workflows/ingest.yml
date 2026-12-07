@@ -15,13 +15,16 @@
 #
 # Repo size: one run adds ~52 KB (about 5 MB/day, ~150 MB/month), which passes
 # GitHub's recommended 1 GB after roughly 6-7 months. If the data branch gets
-# too large, either change the cron to hourly ("0 * * * *") or compact each
+# too large, either change the cron to hourly ("7 * * * *") or compact each
 # past day's snapshots into a single daily Parquet file.
 name: Ingest
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Still every 15 minutes, but at :07/:22/:37/:52 rather than :00/:15/:30/:45.
+    # Most workflows on GitHub use the round minutes, so runs at those times
+    # are the most likely to be delayed or dropped.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 # Needs write access to push to the `data` branch. Also set Settings -> Actions
