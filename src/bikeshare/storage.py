@@ -37,11 +37,16 @@ log = logging.getLogger(__name__)
 _FILE_TS_FORMAT = "%Y%m%dT%H%M%S"
 
 
+def file_stamp(ts: pd.Timestamp) -> str:
+    """UTC timestamp -> '20261207T081500Z'. Also used to name quality reports."""
+    stamp = ts.strftime(_FILE_TS_FORMAT)
+    if ts.microsecond:
+        stamp += f"{ts.microsecond:06d}"
+    return f"{stamp}Z"
+
+
 def _snapshot_filename(fetched_at: pd.Timestamp) -> str:
-    stamp = fetched_at.strftime(_FILE_TS_FORMAT)
-    if fetched_at.microsecond:
-        stamp += f"{fetched_at.microsecond:06d}"
-    return f"part-{stamp}Z.parquet"
+    return f"part-{file_stamp(fetched_at)}.parquet"
 
 
 def _atomic_write_parquet(df: pd.DataFrame, path: Path) -> None:
