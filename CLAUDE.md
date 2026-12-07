@@ -4,9 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A portfolio project: collect **live** London bike-share availability (TfL BikePoint) and hourly weather (Open-Meteo) every 15 minutes, then later forecast which areas will run short of bikes/docks in the next hour and run a **simulated** rebalancing-incentive experiment. The full spec lives outside the repo at `C:\Users\prisc\OneDrive\Desktop\Projects\bikeshare-project-spec.md` (build steps 1–9, each with acceptance criteria, and the fixed design decisions).
-
-Current scope is ingestion only. `areas`, `features`, `forecast/`, `experiment/` and `app/` are to be stubs (docstring stating the plan + `raise NotImplementedError`), not implementations.
+A portfolio project: collect **live** London bike-share availability (TfL BikePoint) and hourly weather (Open-Meteo) every 15 minutes, then later forecast which areas will run short of bikes/docks in the next hour and run a **simulated** rebalancing-incentive experiment.
 
 ## Commands
 
