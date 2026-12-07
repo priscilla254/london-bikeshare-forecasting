@@ -1,0 +1,62 @@
+{
+  "dataset": "tfl",
+  "fetched_at": "2026-12-07T14:58:47+00:00",
+  "status": "warn",
+  "checks": [
+    {
+      "name": "capacity",
+      "status": "pass",
+      "message": "bikes + empty docks within n_docks",
+      "details": {
+        "over_by_any": 0,
+        "over_tolerance": 0,
+        "unchecked_missing_counts": 0,
+        "tolerance": 2,
+        "station_ids": []
+      }
+    },
+    {
+      "name": "negative_counts",
+      "status": "pass",
+      "message": "no negative counts",
+      "details": {}
+    },
+    {
+      "name": "nulls",
+      "status": "pass",
+      "message": "no nulls in key columns",
+      "details": {
+        "id_columns": {},
+        "count_columns": {}
+      }
+    },
+    {
+      "name": "station_count",
+      "status": "pass",
+      "message": "795 stations (no previous snapshot)",
+      "details": {}
+    },
+    {
+      "name": "stale_stations",
+      "status": "warn",
+      "message": "3 stations not updated for > 6h (0%)",
+      "details": {
+        "stale": 3,
+        "no_timestamp": 0,
+        "stale_fraction": 0.0038,
+        "stale_after_hours": 6,
+        "station_ids": [
+          "BikePoints_454",
+          "BikePoints_586",
+          "BikePoints_699"
+        ]
+      }
+    },
+    {
+      "name": "snapshot_gap",
+      "status": "pass",
+      "message": "first snapshot, no gap to measure",
+      "details": {}
+    }
+  ]
+}
