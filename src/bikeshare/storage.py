@@ -101,6 +101,25 @@ def write_weather(df: pd.DataFrame, data_dir: Path = config.DEFAULT_DATA_DIR) ->
     return write_snapshot(df, config.WEATHER_DATASET, config.WEATHER_KEY_COLS, data_dir)
 
 
+def _stamp_sort_key(path: Path) -> str:
+    # 'part-20261207T081500Z.parquet' -> '20261207T081500000000' so names with and
+    # without microseconds sort in true time order.
+    stamp = path.name.removeprefix("part-").removesuffix("Z.parquet")
+    return stamp.ljust(len("20261207T081500000000"), "0")
+
+
+def latest_snapshot(dataset: str, data_dir: Path = config.DEFAULT_DATA_DIR) -> pd.DataFrame | None:
+    """Return the most recently stored snapshot of `dataset`, or None if there is none.
+
+    Used by the quality checks to compare the new snapshot with the last one.
+    File names encode the time, so we can pick the newest without reading data.
+    """
+    files = list((data_dir / dataset).glob("date=*/part-*.parquet"))
+    if not files:
+        return None
+    return pd.read_parquet(max(files, key=_stamp_sort_key))
+
+
 # --- DuckDB ------------------------------------------------------------------
 
 

@@ -94,3 +94,13 @@ def test_empty_frame_writes_nothing(tmp_path, tfl_df):
 def test_missing_key_column_raises(tmp_path, tfl_df):
     with pytest.raises(ValueError, match="station_id"):
         storage.write_tfl(tfl_df.drop(columns="station_id"), tmp_path)
+
+
+def test_latest_snapshot_returns_newest_or_none(tmp_path, tfl_raw):
+    assert storage.latest_snapshot("tfl", tmp_path) is None
+    storage.write_tfl(parse_bikepoints(tfl_raw, T2), tmp_path)
+    storage.write_tfl(parse_bikepoints(tfl_raw, T1), tmp_path)  # written later, but older
+    with_micros = datetime(2026, 12, 7, 8, 15, 0, 500, tzinfo=UTC)  # between T1 and T2
+    storage.write_tfl(parse_bikepoints(tfl_raw, with_micros), tmp_path)
+    latest = storage.latest_snapshot("tfl", tmp_path)
+    assert (latest["fetched_at"] == pd.Timestamp(T2)).all()
