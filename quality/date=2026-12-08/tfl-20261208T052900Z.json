@@ -1,0 +1,86 @@
+{
+  "dataset": "tfl",
+  "fetched_at": "2026-12-08T05:29:00+00:00",
+  "status": "fail",
+  "checks": [
+    {
+      "name": "capacity",
+      "status": "pass",
+      "message": "bikes + empty docks within n_docks",
+      "details": {
+        "over_by_any": 0,
+        "over_tolerance": 0,
+        "unchecked_missing_counts": 0,
+        "tolerance": 2,
+        "station_ids": []
+      }
+    },
+    {
+      "name": "negative_counts",
+      "status": "pass",
+      "message": "no negative counts",
+      "details": {}
+    },
+    {
+      "name": "nulls",
+      "status": "pass",
+      "message": "no nulls in key columns",
+      "details": {
+        "id_columns": {},
+        "count_columns": {}
+      }
+    },
+    {
+      "name": "station_count",
+      "status": "pass",
+      "message": "795 stations (previous 795)",
+      "details": {
+        "current": 795,
+        "previous": 795,
+        "drop_fraction": 0.0
+      }
+    },
+    {
+      "name": "stale_stations",
+      "status": "fail",
+      "message": "312 stations not updated for > 6h (39%)",
+      "details": {
+        "stale": 312,
+        "no_timestamp": 0,
+        "stale_fraction": 0.3925,
+        "stale_after_hours": 6,
+        "station_ids": [
+          "BikePoints_5",
+          "BikePoints_7",
+          "BikePoints_9",
+          "BikePoints_10",
+          "BikePoints_12",
+          "BikePoints_15",
+          "BikePoints_17",
+          "BikePoints_20",
+          "BikePoints_21",
+          "BikePoints_22",
+          "BikePoints_31",
+          "BikePoints_38",
+          "BikePoints_39",
+          "BikePoints_41",
+          "BikePoints_43",
+          "BikePoints_46",
+          "BikePoints_47",
+          "BikePoints_49",
+          "BikePoints_50",
+          "BikePoints_52"
+        ]
+      }
+    },
+    {
+      "name": "snapshot_gap",
+      "status": "warn",
+      "message": "870 min since previous snapshot (expected ~15)",
+      "details": {
+        "gap_minutes": 870.2,
+        "max_gap_minutes": 45
+      }
+    }
+  ]
+}
