@@ -13,7 +13,7 @@ The local venv is `.venv` (Python 3.12 on this machine; CI and the spec target 3
 ```bash
 pip install -e ".[dev]"                     # core + pytest/ruff; ".[model]" adds lightgbm, statsmodels, streamlit, sklearn
 pytest                                      # live-API tests are excluded by default (addopts = -m 'not live')
-pytest tests/test_quality.py::test_many_stale_stations_fail   # single test
+pytest tests/test_quality.py::test_feed_frozen_in_daytime_fails   # single test
 pytest -m live                              # only the tests that hit real APIs
 ruff check . && ruff format --check .       # CI runs exactly these plus pytest
 python -m bikeshare.ingest.run --data-dir data -v   # collect one real snapshot

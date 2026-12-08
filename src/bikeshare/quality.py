@@ -160,33 +160,67 @@ def check_station_count(
     return CheckResult("station_count", "pass", f"{now} stations (previous {before})", details)
 
 
-def check_stale_stations(
-    df: pd.DataFrame,
-    stale_after_hours: float = config.STALE_AFTER_HOURS,
-    max_stale_fraction: float = config.MAX_STALE_FRACTION,
-) -> CheckResult:
-    """Flag stations whose TfL `source_modified` time hasn't moved for N hours.
+def is_night(fetched_at: pd.Timestamp) -> bool:
+    """True if `fetched_at` falls in the quiet overnight window, in London local time."""
+    hour = as_utc(fetched_at).tz_convert(config.LONDON_TZ).hour
+    return config.NIGHT_START_HOUR <= hour < config.NIGHT_END_HOUR
 
-    We compare against our own `fetched_at`, so this needs no history. A few
-    quiet stations overnight are normal (warn); many at once suggests TfL's feed
-    has frozen (fail). Stations with no timestamp at all are counted separately.
+
+def check_feed_freshness(
+    df: pd.DataFrame,
+    day_limit_minutes: float = config.FEED_STALE_AFTER_MINUTES_DAY,
+    night_limit_minutes: float = config.FEED_STALE_AFTER_MINUTES_NIGHT,
+) -> CheckResult:
+    """Fail if TfL's feed looks frozen: even the most recently updated station is old.
+
+    A station's `source_modified` only moves when something happens there, so
+    one quiet station says nothing about the feed. But if *no* station in London
+    has changed for a long time, the feed has almost certainly stopped. "A long
+    time" is longer at night, when there may genuinely be no rides at all.
+    """
+    fetched_at = as_utc(df["fetched_at"].max())
+    night = is_night(fetched_at)
+    limit = night_limit_minutes if night else day_limit_minutes
+    period = "night" if night else "day"
+
+    freshest = df["source_modified"].max()
+    if pd.isna(freshest):
+        details = {"period": period, "limit_minutes": limit}
+        return CheckResult("feed_freshness", "fail", "no station has a timestamp", details)
+
+    age = (fetched_at - freshest).total_seconds() / 60
+    # Saved in every report so the day/night limits can later be set from real data.
+    details = {"freshest_age_minutes": round(age, 1), "period": period, "limit_minutes": limit}
+    if age > limit:
+        msg = f"no station updated for {age:.0f} min ({period} limit {limit:.0f} min)"
+        return CheckResult("feed_freshness", "fail", msg, details)
+    msg = f"freshest station updated {age:.0f} min ago ({period})"
+    return CheckResult("feed_freshness", "pass", msg, details)
+
+
+def check_stale_stations(
+    df: pd.DataFrame, stale_after_hours: float = config.STATION_STALE_AFTER_HOURS
+) -> CheckResult:
+    """Warn about individual stations whose TfL timestamp hasn't moved for a long time.
+
+    Only ever a warning: a few stuck stations (broken sensor, closed for works)
+    don't make the snapshot untrustworthy, but they are worth listing. The limit
+    is long (24h) so that ordinary overnight quiet never triggers it. Whether
+    the feed as a whole is frozen is `check_feed_freshness`'s job.
     """
     age_hours = (df["fetched_at"] - df["source_modified"]).dt.total_seconds() / 3600
     stale = (age_hours > stale_after_hours).fillna(False)
-    fraction = float(stale.mean()) if len(df) else 0.0
     details = {
         "stale": int(stale.sum()),
         "no_timestamp": int(df["source_modified"].isna().sum()),
-        "stale_fraction": round(fraction, 4),
         "stale_after_hours": stale_after_hours,
         "station_ids": _ids(df, stale),
     }
-    msg = f"{int(stale.sum())} stations not updated for > {stale_after_hours}h ({fraction:.0%})"
-    if fraction > max_stale_fraction:
-        return CheckResult("stale_stations", "fail", msg, details)
     if stale.any():
+        msg = f"{int(stale.sum())} stations not updated for > {stale_after_hours:.0f}h"
         return CheckResult("stale_stations", "warn", msg, details)
-    return CheckResult("stale_stations", "pass", "no stale stations", details)
+    msg = f"no station unchanged for > {stale_after_hours:.0f}h"
+    return CheckResult("stale_stations", "pass", msg, details)
 
 
 def check_snapshot_gap(
@@ -229,6 +263,7 @@ def check_tfl(df: pd.DataFrame, previous: pd.DataFrame | None = None) -> Quality
         check_negative_counts(df),
         check_nulls(df),
         check_station_count(df, previous),
+        check_feed_freshness(df),
         check_stale_stations(df),
         check_snapshot_gap(fetched_at, prev_at),
     ]

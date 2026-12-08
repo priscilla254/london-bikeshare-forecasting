@@ -128,20 +128,90 @@ def test_station_count_without_previous_passes():
 # --- stale stations ------------------------------------------------------------
 
 
-def test_a_few_stale_stations_warn():
-    df = make_tfl(n=10)
-    df.loc[0, "source_modified"] = NOW - timedelta(hours=7)
-    result = quality.check_stale_stations(df, stale_after_hours=6, max_stale_fraction=0.25)
+def utc(text: str) -> pd.Timestamp:
+    return pd.Timestamp(text, tz="UTC")
+
+
+def snapshot_with_ages(fetched_at: pd.Timestamp, ages: list[timedelta]) -> pd.DataFrame:
+    """A snapshot where station i last updated `ages[i]` before `fetched_at`."""
+    df = make_tfl(n=len(ages), fetched_at=fetched_at)
+    df["source_modified"] = [fetched_at - age for age in ages]
+    return df
+
+
+@pytest.mark.parametrize(
+    ("when_utc", "night"),
+    [
+        # Winter (GMT): London time equals UTC.
+        ("2026-12-08 00:30", True),
+        ("2026-12-08 05:59", True),
+        ("2026-12-08 06:00", False),
+        ("2026-12-07 23:59", False),
+        # Summer (BST = UTC+1): the same UTC times land an hour later in London.
+        ("2026-07-01 23:30", True),  # 00:30 BST
+        ("2026-07-01 05:30", False),  # 06:30 BST, although 05:30 UTC is night in winter
+    ],
+)
+def test_is_night_uses_london_local_time(when_utc, night):
+    assert quality.is_night(utc(when_utc)) is night
+
+
+def test_feed_frozen_in_daytime_fails():
+    # 2pm: not one station has changed for 90 minutes.
+    df = snapshot_with_ages(utc("2026-12-08 14:00"), [timedelta(minutes=90)] * 10)
+    result = quality.check_feed_freshness(df, day_limit_minutes=60)
+    assert result.status == "fail"
+    assert result.details == {"freshest_age_minutes": 90.0, "period": "day", "limit_minutes": 60}
+
+
+def test_feed_fresh_in_daytime_passes():
+    ages = [timedelta(minutes=30)] + [timedelta(hours=3)] * 9
+    df = snapshot_with_ages(utc("2026-12-08 14:00"), ages)
+    assert quality.check_feed_freshness(df, day_limit_minutes=60).status == "pass"
+
+
+def test_quiet_night_within_night_limit_passes():
+    # 3am: no rides anywhere for 2 hours is plausible, so this must not fail.
+    df = snapshot_with_ages(utc("2026-12-08 03:00"), [timedelta(hours=2)] * 10)
+    result = quality.check_feed_freshness(df, day_limit_minutes=60, night_limit_minutes=240)
+    assert result.status == "pass"
+    assert result.details["period"] == "night"
+
+
+def test_silence_beyond_night_limit_fails():
+    df = snapshot_with_ages(utc("2026-12-08 05:00"), [timedelta(hours=5)] * 10)
+    result = quality.check_feed_freshness(df, night_limit_minutes=240)
+    assert result.status == "fail"
+
+
+def test_feed_with_no_timestamps_fails():
+    df = make_tfl()
+    df["source_modified"] = pd.Series([pd.NaT] * len(df), dtype="datetime64[us, UTC]")
+    assert quality.check_feed_freshness(df).status == "fail"
+
+
+def test_real_overnight_snapshot_no_longer_fails():
+    # Mirrors the real 8 Dec 05:29 snapshot that used to fail: ~39% of stations
+    # quiet since the evening before, but one updated 1.8 minutes earlier.
+    ages = [timedelta(minutes=1.8)] + [timedelta(hours=7)] * 39 + [timedelta(hours=1)] * 60
+    report = quality.check_tfl(snapshot_with_ages(utc("2026-12-08 05:29"), ages))
+    assert statuses(report)["feed_freshness"] == "pass"
+    assert statuses(report)["stale_stations"] == "pass"
+    assert report.failed == []
+
+
+def test_station_stuck_for_a_day_warns():
+    ages = [timedelta(hours=30)] + [timedelta(minutes=5)] * 9
+    df = snapshot_with_ages(NOW, ages)
+    result = quality.check_stale_stations(df, stale_after_hours=24)
     assert result.status == "warn"
     assert result.details["station_ids"] == ["BikePoints_0"]
 
 
-def test_many_stale_stations_fail():
-    df = make_tfl(n=10)
-    df.loc[0:4, "source_modified"] = NOW - timedelta(hours=7)  # 5 of 10 = 50%
-    result = quality.check_stale_stations(df, stale_after_hours=6, max_stale_fraction=0.25)
-    assert result.status == "fail"
-    assert result.details["stale"] == 5
+def test_stale_stations_never_fails():
+    # Even if every station is stuck, this check only warns; feed_freshness fails instead.
+    df = snapshot_with_ages(NOW, [timedelta(hours=30)] * 10)
+    assert quality.check_stale_stations(df, stale_after_hours=24).status == "warn"
 
 
 def test_missing_source_modified_is_not_counted_stale():
@@ -219,6 +289,7 @@ def test_save_report_writes_readable_json(tmp_path):
         "negative_counts",
         "nulls",
         "station_count",
+        "feed_freshness",
         "stale_stations",
         "snapshot_gap",
     }

@@ -25,7 +25,7 @@ This is a snapshot of how many bikes and docks are free at each station. It is *
 | `n_docks` | integer, nullable | Total docks at the station. `n_docks - n_bikes - n_empty_docks` is roughly the number of broken or out-of-service docks. | `NbDocks` |
 | `installed` | boolean, nullable | Whether the station is installed. | `Installed` |
 | `locked` | boolean, nullable | Whether the station is locked (out of service). | `Locked` |
-| `source_modified` | timestamp (UTC), nullable | Most recent `modified` time across the station's properties: when TfL last updated this station. Used by the stale-station check. | max of `additionalProperties[].modified` |
+| `source_modified` | timestamp (UTC), nullable | Most recent `modified` time across the station's properties: when TfL last updated this station. Used by the `feed_freshness` and `stale_stations` checks. It only changes when something happens at the station (a bike taken or returned), so it measures station activity, not feed health. | max of `additionalProperties[].modified` |
 
 **Nulls:** TfL values arrive as strings and are cast by the parser. A missing or unreadable value becomes null rather than failing the run, and the `nulls` quality check counts these.
 
@@ -62,7 +62,7 @@ Each fetch returns about 48 hours: yesterday and today, including forecast hours
 | `checks[].message` | One-line explanation. |
 | `checks[].details` | Counts behind the status. Lists of offending `station_ids` are capped at 20. |
 
-TfL checks: `capacity`, `negative_counts`, `nulls`, `station_count`, `stale_stations`, `snapshot_gap`. Weather checks: `weather_rows`, `weather_nulls`. Their thresholds are in `src/bikeshare/config.py`.
+TfL checks: `capacity`, `negative_counts`, `nulls`, `station_count`, `feed_freshness`, `stale_stations`, `snapshot_gap`. Weather checks: `weather_rows`, `weather_nulls`. Their thresholds are in `src/bikeshare/config.py`.
 
 ## Partition column `date`
 

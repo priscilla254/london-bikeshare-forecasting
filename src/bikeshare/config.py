@@ -42,10 +42,23 @@ WEATHER_KEY_COLS = ["fetched_at", "time"]
 CAPACITY_TOLERANCE = 2
 # Fail if the station count falls by more than this fraction vs the last snapshot.
 MAX_STATION_DROP_FRACTION = 0.10
-# A station is "stale" if its source timestamp is older than this.
-STALE_AFTER_HOURS = 6
-# Fail (not just warn) if more than this fraction of stations are stale.
-MAX_STALE_FRACTION = 0.25
+# TfL's per-station `modified` time only moves when something happens at that
+# station (a bike taken or returned), so it measures *activity*, not feed health.
+# On 8 Dec 2026 at 05:29, 39% of stations had been quiet for 6h+ while the feed
+# was fine (the freshest station had updated 1.8 min earlier).
+#
+# Feed health: the freshest station anywhere in London must be newer than this,
+# with a longer limit overnight when real silence is possible. Hours are London
+# local time (GMT/BST), because riding habits follow the clock, not UTC.
+# Starting values: revisit once a week of night-time snapshots exists.
+LONDON_TZ = "Europe/London"
+NIGHT_START_HOUR = 0  # night is [00:00, 06:00) London time
+NIGHT_END_HOUR = 6
+FEED_STALE_AFTER_MINUTES_DAY = 60
+FEED_STALE_AFTER_MINUTES_NIGHT = 240
+# A single station unchanged for this long probably has a broken sensor or is
+# closed. Long enough that overnight quiet never triggers it; only ever a warning.
+STATION_STALE_AFTER_HOURS = 24
 # Expected snapshot cadence, and the gap that triggers a warning.
 # GitHub cron is best-effort, so gaps are reported, never assumed away.
 EXPECTED_INTERVAL_MINUTES = 15

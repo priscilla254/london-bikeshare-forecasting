@@ -66,11 +66,22 @@ These are set in `config.py` as starting points, to be revisited once real data 
 |---|---|
 | Capacity tolerance | 2 docks |
 | Station-count drop that fails | more than 10% |
-| Station counts as stale after | 6 hours without an update |
-| Stale share that fails | more than 25% of stations |
+| Feed frozen (fails), daytime 06:00–00:00 London time | freshest station older than 60 minutes |
+| Feed frozen (fails), night 00:00–06:00 London time | freshest station older than 4 hours |
+| Single station stale (warns only) | no update for 24 hours |
 | Gap that warns | over 45 minutes |
 
-On the first live runs (7 Dec 2026), about 795 stations were returned and only 1 or 2 stations were stale.
+About 795 stations are returned per snapshot.
+
+### Stale stations: separate "quiet station" from "frozen feed" (changed 8 Dec 2026)
+**What happened:** the first version failed a snapshot when more than 25% of stations hadn't updated for 6 hours. The first overnight snapshot (8 Dec, 05:29 UTC) failed: 312 stations (39%) had last updated between 21:00 and 23:00 the evening before. But the feed was working: the most recently updated station had changed 1.8 minutes earlier.
+**What we learned:** TfL's per-station `modified` time moves only when something happens at that station. Between two snapshots, all 772 stations whose counts changed also had a new timestamp. It measures station *activity*, not feed health, so many quiet stations at night is normal.
+**Decision:** two separate checks.
+- `feed_freshness` (can fail): looks at the most recently updated station in all of London. If even that one is old, the feed has stopped. The limit is longer at night, when there may genuinely be no rides at all. Day and night are decided in London local time (GMT/BST), because riding habits follow the clock, not UTC.
+- `stale_stations` (warns only): lists individual stations unchanged for 24 hours, which is long enough that overnight quiet never triggers it.
+
+**Trade-off:** a feed that freezes in the early hours is only flagged after up to 4 hours, or at 06:00 when the daytime limit applies. Data from those hours matters least.
+**TODO:** after about a week of night-time snapshots, check the freshest-station age by London hour (saved in every report as `freshest_age_minutes`) and set the day and night limits from that data.
 
 ### Weather: one point, every fetch kept
 - **One point:** a single point in central London is used for weather. London weather varies far less across the city than bike demand does.
