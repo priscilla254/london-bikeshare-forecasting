@@ -1,0 +1,74 @@
+{
+  "dataset": "tfl",
+  "fetched_at": "2026-12-08T19:15:53+00:00",
+  "status": "pass",
+  "checks": [
+    {
+      "name": "capacity",
+      "status": "pass",
+      "message": "bikes + empty docks within n_docks",
+      "details": {
+        "over_by_any": 0,
+        "over_tolerance": 0,
+        "unchecked_missing_counts": 0,
+        "tolerance": 2,
+        "station_ids": []
+      }
+    },
+    {
+      "name": "negative_counts",
+      "status": "pass",
+      "message": "no negative counts",
+      "details": {}
+    },
+    {
+      "name": "nulls",
+      "status": "pass",
+      "message": "no nulls in key columns",
+      "details": {
+        "id_columns": {},
+        "count_columns": {}
+      }
+    },
+    {
+      "name": "station_count",
+      "status": "pass",
+      "message": "795 stations (previous 795)",
+      "details": {
+        "current": 795,
+        "previous": 795,
+        "drop_fraction": 0.0
+      }
+    },
+    {
+      "name": "feed_freshness",
+      "status": "pass",
+      "message": "freshest station updated 2 min ago (day)",
+      "details": {
+        "freshest_age_minutes": 2.0,
+        "period": "day",
+        "limit_minutes": 60
+      }
+    },
+    {
+      "name": "stale_stations",
+      "status": "pass",
+      "message": "no station unchanged for > 24h",
+      "details": {
+        "stale": 0,
+        "no_timestamp": 0,
+        "stale_after_hours": 24,
+        "station_ids": []
+      }
+    },
+    {
+      "name": "snapshot_gap",
+      "status": "pass",
+      "message": "15 min since previous snapshot",
+      "details": {
+        "gap_minutes": 14.6,
+        "max_gap_minutes": 45
+      }
+    }
+  ]
+}
