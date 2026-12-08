@@ -1,5 +1,15 @@
-# Scheduled data collection: every 15 minutes, fetch one TfL + weather snapshot
-# and commit the new Parquet files and quality reports to the `data` branch.
+# Data collection: every 15 minutes, fetch one TfL + weather snapshot and
+# commit the new Parquet files and quality reports to the `data` branch.
+#
+# How runs are triggered:
+# - Main trigger: an external timer (cron-job.org) calls GitHub's
+#   workflow_dispatch API every 15 minutes, using a fine-grained token limited
+#   to this repo with only "Actions: read and write". Dispatched runs start
+#   immediately. GitHub's own scheduler started only 1 of ~80 expected runs in
+#   the first 21 hours (7-8 Dec 2026), so it can't be the main trigger.
+# - Backup: the hourly `schedule` below, in case the external timer is down.
+#   If both fire close together, `concurrency` queues one behind the other and
+#   each snapshot gets its own file, so overlap is harmless.
 #
 # Why a separate `data` branch: `main` stays code-only, so its history is
 # readable and clones are small. `data` is an orphan branch (no shared history
@@ -15,16 +25,15 @@
 #
 # Repo size: one run adds ~52 KB (about 5 MB/day, ~150 MB/month), which passes
 # GitHub's recommended 1 GB after roughly 6-7 months. If the data branch gets
-# too large, either change the cron to hourly ("7 * * * *") or compact each
-# past day's snapshots into a single daily Parquet file.
+# too large, either make the external timer hourly or compact each past
+# day's snapshots into a single daily Parquet file.
 name: Ingest
 
 on:
   schedule:
-    # Still every 15 minutes, but at :07/:22/:37/:52 rather than :00/:15/:30/:45.
-    # Most workflows on GitHub use the round minutes, so runs at those times
-    # are the most likely to be delayed or dropped.
-    - cron: "7,22,37,52 * * * *"
+    # Hourly backup only (see top of file). Off the round minute, because most
+    # workflows on GitHub use :00 and runs then are the most likely to be dropped.
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 # Needs write access to push to the `data` branch. Also set Settings -> Actions

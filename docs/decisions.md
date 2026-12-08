@@ -59,6 +59,11 @@ The scheduled workflow commits data to an orphan `data` branch, never to `main`.
 ### Snapshot timing is irregular
 GitHub's scheduled workflows are best-effort: runs start late and are sometimes skipped. The `snapshot_gap` check records gaps as warnings, and feature code must resample to a regular grid rather than assume a run every 15 minutes.
 
+### Runs are triggered by an external timer (changed 8 Dec 2026)
+**What happened:** GitHub's own scheduler started only 1 of about 80 expected runs in the first 21 hours. Runs started by hand (`workflow_dispatch`) began within a second.
+**Decision:** an external timer (cron-job.org, free) calls GitHub's `workflow_dispatch` API every 15 minutes. GitHub's `schedule` stays as an hourly backup. The token it uses is fine-grained: limited to this repo, with only "Actions: read and write", so it can start workflows but can't read or change code.
+**Trade-offs:** depends on a free third-party service, and the token must be renewed before it expires. cron-job.org emails on failed calls, so either problem is noticed quickly. If both triggers fire close together, `concurrency` queues one run behind the other, and the extra snapshot is harmless.
+
 ### Quality thresholds
 These are set in `config.py` as starting points, to be revisited once real data shows what is normal:
 
@@ -91,4 +96,4 @@ About 795 stations are returned per snapshot.
 The optional `TFL_APP_KEY` is read from an environment variable (a GitHub Actions secret in CI). Nothing reads `.env` files, which avoids an extra dependency. TfL works without a key at one request per 15 minutes.
 
 ### Repository size
-One run adds about 52 KB: about 5 MB a day, or 150 MB a month. That passes GitHub's recommended 1 GB in roughly 6 to 7 months. If the `data` branch gets too large, either switch the schedule to hourly or compact each past day's snapshots into one daily Parquet file.
+One run adds about 52 KB: about 5 MB a day, or 150 MB a month. That passes GitHub's recommended 1 GB in roughly 6 to 7 months. If the `data` branch gets too large, either make the external timer hourly or compact each past day's snapshots into one daily Parquet file.

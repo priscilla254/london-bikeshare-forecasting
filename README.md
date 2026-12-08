@@ -36,7 +36,7 @@ Collection comes first because the forecast needs weeks of history. Later stages
 
 **Limits to keep in mind:**
 - **No trip data.** BikePoint is a snapshot of availability, not a record of journeys. "Demand" is a **proxy**: the net change in bikes per area per interval. It mixes rentals, returns and operator rebalancing, which cannot be told apart.
-- **Irregular timing.** Collection runs on GitHub Actions' schedule, which is best-effort: runs can start late or be skipped. Gaps are recorded by the quality checks rather than assumed away.
+- **Irregular timing.** Runs are started every 15 minutes by an external timer calling GitHub's API, with GitHub's own hourly schedule as a backup. Either can occasionally miss a run. Gaps are recorded by the quality checks rather than assumed away.
 - **One weather point.** Weather is fetched for a single point in central London.
 
 Column definitions are in [docs/data_dictionary.md](docs/data_dictionary.md), and the reasoning behind design choices is in [docs/decisions.md](docs/decisions.md).
@@ -45,7 +45,7 @@ Column definitions are in [docs/data_dictionary.md](docs/data_dictionary.md), an
 
 ```mermaid
 flowchart LR
-    cron["GitHub Actions<br/>every 15 min"] --> run["ingest/run.py"]
+    cron["external timer every 15 min<br/>(+ hourly GitHub cron backup)"] --> run["ingest/run.py"]
     tfl["TfL BikePoint API"] --> run
     om["Open-Meteo API"] --> run
     run --> parse["parse<br/>tfl.py, weather.py"]
