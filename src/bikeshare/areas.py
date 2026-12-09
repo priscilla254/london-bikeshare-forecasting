@@ -14,7 +14,8 @@ Plan
   snapshot and saved, so an area means the same stations in every backtest fold.
   Stations that appear later get assigned to the nearest existing area.
 
-TODO: choose method and number of areas after looking at the collected data.
+Chosen (provisional, 9 Dec 2026): k-means, `config.AREA_N_CLUSTERS = 30`. See the
+"Areas" entry in docs/decisions.md and `scripts/explore.py` for the comparison.
 """
 
 import pandas as pd

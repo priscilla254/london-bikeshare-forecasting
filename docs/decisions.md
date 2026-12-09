@@ -8,16 +8,62 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 **Decision:** forecast for about 20 to 40 areas, each a group of nearby stations formed by a lat/lon grid or by clustering.
 **Why:** single stations are noisy and have small counts, and an operator rebalances by neighbourhood, not by dock.
 **Trade-off:** area totals can hide a single empty station. Dock-level forecasting is a stretch goal.
-**TODO:** choose grid or k-means, and the number of areas, after looking at collected data.
+
+### Areas: k-means with 30 areas (provisional, 9 Dec 2026)
+**Decision:** group stations with k-means on their location into `AREA_N_CLUSTERS = 30` areas, with a fixed random seed. The station→area map is computed once and saved, so an area means the same stations in every backtest fold. New stations join the nearest existing area.
+**Evidence** (first ~23 hours of 15-minute data, from `scripts/explore.py`). The network covers about 11 × 17 km, and the median distance to the nearest station is 216 m.
+
+| Method | Areas | Stations per area | Docks per area |
+|---|---|---|---|
+| 2 km grid | 43 | 1 – 57 | 18 – 1,519 |
+| 2.5 km grid | 29 | 1 – 84 | 26 – 2,174 |
+| k-means, k=20 | 20 | 19 – 59 | 520 – 1,739 |
+| **k-means, k=30** | **30** | **13 – 44** | **365 – 1,217** |
+| k-means, k=40 | 40 | 8 – 32 | 193 – 941 |
+
+**Why:** a grid ignores where stations are. Some cells hold a single station, while busy central cells hold 50 times more. k-means follows the real layout and keeps areas of similar size. k=30 sits in the middle of the agreed 20–40 range: every area has at least 13 stations, so the area-level shares are not dominated by one or two docks.
+**Trade-off:** k-means borders are less intuitive than grid squares, and the result depends on the seed. Fixing the seed and saving the map handles the second point.
+**TODO:** re-run `scripts/explore.py` after ~2 weeks and confirm k=30 still gives even areas.
 
 ### Forecast target and horizon
 **Decision:** the probability that an area is empty or full **1 hour ahead** (or the bikes available). 3 hours ahead is a second horizon if time allows.
 **Why:** one hour is roughly how long a rebalancing van or a rider incentive needs to act.
-**TODO:** define the exact thresholds for "empty" and "full" for an area (e.g. share of stations with no bikes).
+
+### "Empty" and "full" thresholds: 30%, with a sensitivity check (provisional, 9 Dec 2026)
+**Decision:** an area is **empty** when at least 30% of its working stations have 0 bikes, and **full** when at least 30% have 0 free docks (`AREA_EMPTY_SHARE`, `AREA_FULL_SHARE`). Results are also reported at 20%, 30% and 40% (`AREA_THRESHOLD_SENSITIVITY`), so they visibly don't depend on one convenient cut-off.
+**Evidence** (same first ~23 hours, k=30):
+
+| Rule | True in this share of area-snapshots | Areas that ever hit it |
+|---|---|---|
+| ≥ 20% of stations empty | 15.2% | 22 / 30 |
+| ≥ 30% of stations empty | 5.4% | 14 / 30 |
+| ≥ 40% of stations empty | 2.8% | 3 / 30 |
+| ≥ 20% of stations full | 7.4% | 11 / 30 |
+| ≥ 30% of stations full | 2.2% | 6 / 30 |
+| ≥ 40% of stations full | 0.1% | 2 / 30 |
+
+**Why 30%:** the threshold controls how rare the event is.
+- **20%** is too low: it's true 15% of the time, and in a 13-station area 3 empty docks trigger it. That's everyday noise, not a shortage worth a van.
+- **40%** is too high: only 3 areas ever reach it, which is too few to learn from or evaluate on.
+- **30%** is uncommon but still happens across many areas. It means about a third of an area is unusable, so a rider would likely have to walk to the next area.
+
+**Trade-off:** the value is a judgement from one December weekday. Weekends and warmer weather will shift these rates, and quiet residential areas may never reach any fixed threshold.
+**TODO:** after ~2 weeks of data, re-run the sensitivity table and pick the value where the event is true in roughly 5–10% of area-snapshots across a good spread of areas.
 
 ### Baselines
 **Decision:** persistence ("same as now") and same-hour-last-week. A model only counts if it beats both.
 **Why:** bike availability is very persistent over an hour, so a model that can't beat "nothing changes" adds no value.
+
+### Also evaluate on state changes (9 Dec 2026)
+**What we saw:** with the 30% rule, an area is in the same state 1 hour later about **97%** of the time for empty and **98%** for full. "Switches on within the hour" happens in only 1–1.5% of area-snapshots.
+**Decision:** besides overall metrics, the backtest reports metrics on the rows where the state changes within the hour. The key question is whether the model catches areas *about to* run out, and how much warning it gives.
+**Why:** overall accuracy would let persistence win almost by default, even though it can never warn about a new shortage. Warning about new shortages is what an operator needs.
+
+### Cleaning rules found while exploring (9 Dec 2026)
+- **Broken docks are normal.** At about 84% of stations, bikes plus free docks is less than `n_docks`; about 8–9% of all docks are unusable at any time. Use bikes + free docks as an area's working capacity, and "full" means 0 free docks, not bikes = `n_docks`.
+- **Closed stations still say `installed=true`.** Three stations reported 0 or 1 docks for a while (Maida Vale, Regency Street, Lancaster Drive). A station with 0 docks is out of service and is excluded, not counted as empty.
+- **Duplicate snapshots happen.** GitHub's backup run fired at 01:16 on 9 Dec, 30 seconds after the 01:15 timer run. Feature code resamples to the 15-minute grid, so the duplicate collapses into one point.
+- **Past weather gets revised.** 38% of past hours changed between fetches (by up to 1 °C), which confirms that features must use the weather known at prediction time (see "Weather: one point, every fetch kept").
 
 ### Validation: walk-forward only
 **Decision:** walk-forward (rolling-origin) backtesting. Never random train/test splits.
@@ -86,6 +132,7 @@ About 795 stations are returned per snapshot.
 - `stale_stations` (warns only): lists individual stations unchanged for 24 hours, which is long enough that overnight quiet never triggers it.
 
 **Trade-off:** a feed that freezes in the early hours is only flagged after up to 4 hours, or at 06:00 when the daytime limit applies. Data from those hours matters least.
+**First look (9 Dec 2026, one night):** even between 02:00 and 04:00 London time, the freshest station was never more than 2.6 minutes old, so both limits are very generous. Not changed yet: one night is not enough. Section 7 of `scripts/explore.py` prints this table.
 **TODO:** after about a week of night-time snapshots, check the freshest-station age by London hour (saved in every report as `freshest_age_minutes`) and set the day and night limits from that data.
 
 ### Weather: one point, every fetch kept

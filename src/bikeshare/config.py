@@ -63,3 +63,19 @@ STATION_STALE_AFTER_HOURS = 24
 # GitHub cron is best-effort, so gaps are reported, never assumed away.
 EXPECTED_INTERVAL_MINUTES = 15
 MAX_GAP_MINUTES = 45
+
+# --- Areas and forecast target -------------------------------------------------
+# Provisional, chosen from the first day of data (9 Dec 2026, see docs/decisions.md
+# and scripts/explore.py). Revisit after ~2 weeks of collection.
+#
+# Stations are grouped into areas with k-means on their location. 30 gave areas of
+# 13-44 stations each; a lat/lon grid left some cells with a single station.
+AREA_N_CLUSTERS = 30
+AREA_RANDOM_SEED = 0  # fixed so the same stations always form the same areas
+# An area counts as "empty" (or "full") when at least this share of its working
+# stations has 0 bikes (or 0 free docks). Stations reporting 0 docks are closed
+# and excluded. 30% is the main setting; results are also reported at every value
+# in AREA_THRESHOLD_SENSITIVITY to show they don't hinge on one cut-off.
+AREA_EMPTY_SHARE = 0.30
+AREA_FULL_SHARE = 0.30
+AREA_THRESHOLD_SENSITIVITY = (0.20, 0.30, 0.40)

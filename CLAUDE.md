@@ -17,6 +17,7 @@ pytest tests/test_quality.py::test_feed_frozen_in_daytime_fails   # single test
 pytest -m live                              # only the tests that hit real APIs
 ruff check . && ruff format --check .       # CI runs exactly these plus pytest
 python -m bikeshare.ingest.run --data-dir data -v   # collect one real snapshot
+python scripts/explore.py --data-dir data           # exploration report (needs ".[model]")
 git fetch origin data && git worktree add data data # check out the collected-data branch as ./data
 ```
 

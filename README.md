@@ -115,6 +115,7 @@ src/bikeshare/
   quality.py     data-quality checks and reports
   config.py      URLs, paths and thresholds
   areas.py, features.py, forecast/, experiment/   stubs for later stages
+scripts/explore.py  data exploration report behind the area and threshold choices
 app/             dashboard placeholder (Streamlit)
 docs/            decisions and data dictionary
 .github/workflows/  ci.yml (lint + tests), ingest.yml (scheduled collection)
