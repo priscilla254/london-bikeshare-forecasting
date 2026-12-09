@@ -142,7 +142,8 @@ def assign_areas(stations: pd.DataFrame, station_map: pd.DataFrame) -> pd.DataFr
 def save_area_map(station_map: pd.DataFrame, path: Path = config.AREA_MAP_PATH) -> Path:
     """Write the map as CSV: small, and readable in a git diff."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    station_map[MAP_COLUMNS].to_csv(path, index=False, float_format="%.6f")
+    # Fixed "\n" line endings, so the file is byte-identical on Windows and Linux.
+    station_map[MAP_COLUMNS].to_csv(path, index=False, float_format="%.6f", lineterminator="\n")
     return path
 
 
