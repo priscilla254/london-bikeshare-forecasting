@@ -60,6 +60,11 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 ### Baselines
 **Decision:** persistence ("same as now") and same-hour-last-week. A model only counts if it beats both.
 **Why:** bike availability is very persistent over an hour, so a model that can't beat "nothing changes" adds no value.
+**Implementation** (`forecast/baselines.py`, 9 Dec 2026):
+- Both return a probability per row of the feature table, for "empty" or "full", so they are scored exactly like the models.
+- They predict exactly 0 or 1. Log loss punishes a confident miss without limit, so the backtest will clip probabilities before scoring.
+- **Same hour last week means t + 1 h − 7 days, not t − 7 days.** We predict the state at t + 1 h, so the matching moment last week is an hour after t − 7 d. A first draft used t − 7 d and was an hour off. The feature `last_week_<state>_1h_ahead` is the target of the row 7 days earlier: observed at t − 7 d + 1 h, long before t, so not a leak.
+- Where a baseline has no input (a gap, or less than a week of history) its prediction is missing. Every method must be scored on the same rows, so no method can look better by skipping hard cases. This means scoring can't start until there is a week of history.
 
 ### Also evaluate on state changes (9 Dec 2026)
 **What we saw:** with the 30% rule, an area is in the same state 1 hour later about **97%** of the time for empty and **98%** for full. "Switches on within the hour" happens in only 1–1.5% of area-snapshots.

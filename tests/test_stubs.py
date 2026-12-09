@@ -4,13 +4,11 @@ import pandas as pd
 import pytest
 
 from bikeshare.experiment import analysis, power, simulate, switchback
-from bikeshare.forecast import backtest, baselines, model
+from bikeshare.forecast import backtest, model
 
 EMPTY = pd.DataFrame()
 
 STUB_CALLS = [
-    lambda: baselines.persistence(EMPTY),
-    lambda: baselines.same_hour_last_week(EMPTY),
     lambda: model.fit(EMPTY, pd.Series(dtype=float)),
     lambda: backtest.walk_forward(EMPTY),
     lambda: power.required_area_hours(0.1, 0.02, 0.05),

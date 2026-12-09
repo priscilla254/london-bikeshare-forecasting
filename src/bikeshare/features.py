@@ -11,7 +11,8 @@ Steps (see `build_features`):
    quarter-hour, and two triggers can fire close together, so this also removes
    duplicate snapshots.
 3. Lags: the area's state 15 min, 1 h, 1 day and 1 week before `t`, read off the
-   same grid, plus net bike change (our "demand" proxy: the feed shows availability,
+   same grid, the state at t + 1h - 7d (for the same-hour-last-week baseline),
+   plus net bike change (our "demand" proxy: the feed shows availability,
    not trips, so rentals, returns and rebalancing vans are mixed together).
 4. Calendar, in London local time (riding follows the clock, not UTC).
 5. Weather for the current and next hour, from the most recent fetch made at or
@@ -104,12 +105,24 @@ def add_lags(grid: pd.DataFrame) -> pd.DataFrame:
     for col in LAGGED_COLUMNS:
         for suffix, steps in LAGS.items():
             out[f"{col}_lag_{suffix}"] = by_area[col].shift(steps)
-    # For the "same hour last week" baseline.
-    out["is_empty_lag_7d"] = by_area["is_empty"].shift(LAGS["7d"])
-    out["is_full_lag_7d"] = by_area["is_full"].shift(LAGS["7d"])
     # Demand proxy: net bikes gained (+) or lost (-) over the last 15 min / hour.
     out["bikes_change_15m"] = out["bikes"] - by_area["bikes"].shift(LAGS["15m"])
     out["bikes_change_1h"] = out["bikes"] - by_area["bikes"].shift(LAGS["1h"])
+    return out
+
+
+def add_last_week(grid: pd.DataFrame) -> pd.DataFrame:
+    """Add the state 1 hour ahead, one week ago: input to `same_hour_last_week`.
+
+    We predict the state at t + 1h, so the matching moment last week is
+    t + 1h - 7d. That is exactly the *target* of the row 7 days earlier, and it
+    was observed long before t (at t - 7d + 1h), so using it is not a leak.
+    Needs the target columns from `targets.add_targets`.
+    """
+    out = grid.copy()
+    by_area = out.groupby("area_id", sort=False)
+    for state in ("empty", "full"):
+        out[f"last_week_{state}_1h_ahead"] = by_area[f"target_{state}"].shift(LAGS["7d"])
     return out
 
 
@@ -199,6 +212,6 @@ def build_features(
     # 10 min" is exactly the grid point t + 60 min.
     grid = targets.add_targets(grid.rename(columns={"time": "fetched_at"}))
     grid = grid.rename(columns={"fetched_at": "time"})
-    features = add_weather(add_calendar(add_lags(grid)), weather)
+    features = add_weather(add_calendar(add_last_week(add_lags(grid))), weather)
     features = features[features["snapshot_time"].notna()]
     return features.sort_values(["time", "area_id"]).reset_index(drop=True)

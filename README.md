@@ -117,7 +117,8 @@ src/bikeshare/
   areas.py       stations -> 30 areas (k-means), saved map
   targets.py     area empty/full states and 1-hour-ahead targets
   features.py    feature table: 15-min grid, lags, calendar, weather, targets
-  forecast/, experiment/   stubs for later stages
+  forecast/      baselines.py (persistence, same hour last week); model and backtest are stubs
+  experiment/    stubs for the simulated experiment
 scripts/explore.py  data exploration report behind the area and threshold choices
 app/             dashboard placeholder (Streamlit)
 reference/station_areas.csv  saved station -> area map (python -m bikeshare.areas)

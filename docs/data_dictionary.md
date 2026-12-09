@@ -105,7 +105,7 @@ Computed on demand, not stored: `features.build_features(tfl, weather, load_area
 | `n_in_service`, `bikes`, `free_docks`, `share_empty`, `share_full`, `is_empty`, `is_full` | The area's current state, as in the area-state table above. |
 | `fill` | `bikes / (bikes + free_docks)`: how full the area's usable docks are. |
 | `<col>_lag_15m`, `_lag_1h`, `_lag_1d`, `_lag_7d` | `share_empty`, `share_full` and `fill` that long before `time`. Missing if that grid time had no snapshot, or the history is too short. |
-| `is_empty_lag_7d`, `is_full_lag_7d` | State one week earlier, for the same-hour-last-week baseline. |
+| `last_week_empty_1h_ahead`, `last_week_full_1h_ahead` | The state at `time` + 1 h − 7 days: the moment last week that matches what we predict. Input to the same-hour-last-week baseline. Observed long before `time`, so not a leak. |
 | `bikes_change_15m`, `bikes_change_1h` | Net bikes gained (+) or lost (−): the demand proxy. It mixes rentals, returns and rebalancing. |
 | `hour`, `day_of_week`, `is_weekend`, `is_bank_holiday` | London local time. `day_of_week`: Monday = 0. |
 | `hour_sin`, `hour_cos` | Time of day on a circle, for linear models. |
