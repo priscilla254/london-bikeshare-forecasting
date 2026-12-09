@@ -114,7 +114,9 @@ src/bikeshare/
   storage.py     Parquet writer and DuckDB helpers
   quality.py     data-quality checks and reports
   config.py      URLs, paths and thresholds
-  areas.py, features.py, forecast/, experiment/   stubs for later stages
+  areas.py       stations -> 30 areas (k-means), saved map
+  targets.py     area empty/full states and 1-hour-ahead targets
+  features.py, forecast/, experiment/   stubs for later stages
 scripts/explore.py  data exploration report behind the area and threshold choices
 app/             dashboard placeholder (Streamlit)
 reference/station_areas.csv  saved station -> area map (python -m bikeshare.areas)

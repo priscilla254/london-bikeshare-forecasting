@@ -64,6 +64,36 @@ Each fetch returns about 48 hours: yesterday and today, including forecast hours
 
 TfL checks: `capacity`, `negative_counts`, `nulls`, `station_count`, `feed_freshness`, `stale_stations`, `snapshot_gap`. Weather checks: `weather_rows`, `weather_nulls`. Their thresholds are in `src/bikeshare/config.py`.
 
+## `reference/station_areas.csv`: station -> area map
+
+Fitted once by `python -m bikeshare.areas` and versioned on `main` (see "Areas" in `decisions.md`).
+
+| Column | Type | Description |
+|---|---|---|
+| `station_id` | string | TfL station id. |
+| `name` | string | Station name when the map was fitted. |
+| `lat`, `lon` | float | Station location when the map was fitted. Area centres are the mean of these. |
+| `area_id` | integer | 0-29, numbered west to east by area centre. |
+| `area_name` | string | The area's most common neighbourhood (text after the last comma in station names), made unique with a number if needed. |
+
+## Derived: area states and targets
+
+Computed on demand, not stored: `targets.add_targets(targets.area_states(tfl, load_area_map()))`. One row per `(fetched_at, area_id)`.
+
+| Column | Type | Description |
+|---|---|---|
+| `fetched_at` | timestamp (UTC) | The snapshot. |
+| `area_id`, `area_name` | integer, string | From the area map. Stations missing from the map join the nearest area. |
+| `n_stations` | integer | Stations in the area in this snapshot. |
+| `n_in_service` | integer | Stations installed, not locked, with at least one usable dock (bikes + free docks > 0) and a known bike count. Only these count below. |
+| `n_empty`, `n_full` | integer | In-service stations with 0 bikes / 0 free docks. |
+| `bikes`, `free_docks` | integer | Totals over in-service stations. |
+| `share_empty`, `share_full` | float, nullable | `n_empty / n_in_service`, `n_full / n_in_service`. Missing if nothing is in service. |
+| `is_empty`, `is_full` | boolean, nullable | Share at least `AREA_EMPTY_SHARE` / `AREA_FULL_SHARE` (30%). |
+| `target_time` | timestamp (UTC), nullable | The snapshot nearest to `fetched_at` + 60 min, if within 10 min; otherwise missing. |
+| `target_empty`, `target_full` | boolean, nullable | The area's state at `target_time`: **what the forecast predicts**. |
+| `empty_changes`, `full_changes` | boolean, nullable | True where the state at `target_time` differs from now. Used to score models on the rows where "same as now" is wrong. |
+
 ## Partition column `date`
 
 Reading the Parquet files through DuckDB (`bikeshare.storage.connect()` or `query()`) adds a `date` column, taken from the `date=YYYY-MM-DD` folder name. It is the UTC date of `fetched_at`, not of the weather `time`. It is not stored inside the files.

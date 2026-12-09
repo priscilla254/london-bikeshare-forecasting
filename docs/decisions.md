@@ -48,6 +48,12 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 - **40%** is too high: only 3 areas ever reach it, which is too few to learn from or evaluate on.
 - **30%** is uncommon but still happens across many areas. It means about a third of an area is unusable, so a rider would likely have to walk to the next area.
 
+**Implementation** (`targets.py`, step 3):
+- A station counts only when it is **in service**: installed, not locked, at least one usable dock (bikes + free docks > 0) and a known bike count. If we can't tell whether a station is empty, it is left out rather than guessed. An area with nothing in service has an unknown state.
+- "At least 30%" is compared with a tiny tolerance, so 3 of 10 stations counts even when floating point gives 0.29999….
+- The target is the state at the snapshot **nearest to t + 60 minutes, within 10 minutes**. Real runs land a minute or so off the quarter-hour, so an exact match would almost never exist. If there's no snapshot close enough (after an outage), the target is missing and the row can't be used for training or scoring. On the first ~26 hours, 93% of rows had a target, and the rest were the final hour and the hours around the 8 Dec outage.
+- On the same data: areas are empty in 5.3% and full in 2.1% of area-snapshots, and the state is the same an hour later in 96.9% (empty) and 98.0% (full) of rows.
+
 **Trade-off:** the value is a judgement from one December weekday. Weekends and warmer weather will shift these rates, and quiet residential areas may never reach any fixed threshold.
 **TODO:** after ~2 weeks of data, re-run the sensitivity table and pick the value where the event is true in roughly 5–10% of area-snapshots across a good spread of areas.
 

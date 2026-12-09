@@ -85,3 +85,8 @@ AREA_ORIGIN_LON = -0.1278
 AREA_EMPTY_SHARE = 0.30
 AREA_FULL_SHARE = 0.30
 AREA_THRESHOLD_SENSITIVITY = (0.20, 0.30, 0.40)
+# The forecast target is the area's state this long after each snapshot. Snapshots
+# land a minute or so off the quarter-hour, so the target uses the snapshot nearest
+# to t + horizon, if one is within the tolerance; otherwise the target is missing.
+TARGET_HORIZON_MINUTES = 60
+TARGET_TOLERANCE_MINUTES = 10
