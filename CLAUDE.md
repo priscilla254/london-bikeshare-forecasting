@@ -11,7 +11,7 @@ A portfolio project: collect **live** London bike-share availability (TfL BikePo
 The local venv is `.venv` (Python 3.12 on this machine; CI and the spec target 3.11, and `requires-python >= 3.11`).
 
 ```bash
-pip install -e ".[dev]"                     # core + pytest/ruff; ".[model]" adds lightgbm, statsmodels, streamlit, sklearn
+pip install -e ".[dev,model]"               # what CI installs; core + pytest/ruff; ".[model]" adds lightgbm, statsmodels, streamlit, sklearn
 pytest                                      # live-API tests are excluded by default (addopts = -m 'not live')
 pytest tests/test_quality.py::test_feed_frozen_in_daytime_fails   # single test
 pytest -m live                              # only the tests that hit real APIs
@@ -31,6 +31,7 @@ One collection run (`bikeshare/ingest/run.py`) does, per source: fetch → parse
 - **Parsing** (`ingest/tfl.py`, `ingest/weather.py`): TfL values arrive as strings inside `additionalProperties`; they are cast defensively and missing/junk values become nulls (nullable `Int64`/`boolean` dtypes, never float-coerced ints). All timestamps are UTC (`timeutils.as_utc`).
 - **Storage** (`storage.py`): one Parquet file per snapshot at `data/<dataset>/date=YYYY-MM-DD/part-<fetched_at stamp>.parquet`. **Idempotency comes from the filename**: re-writing the same `fetched_at` overwrites the same file (atomic temp-file + `os.replace`), so appends never need to read existing data. `connect()` gives an in-memory DuckDB with views `tfl` / `weather` over the Parquet globs (hive partitioning adds a `date` column). `latest_snapshot()` picks the newest file by name.
 - **Weather rows overlap by design**: each fetch returns ~48 hourly rows (past day + today), stored as a "vintage" keyed on `fetched_at` + `time`. Feature code must take the latest `fetched_at` per hour.
+- **Areas** (`areas.py`): stations are grouped into 30 areas by k-means on location (sklearn, `model` extra). The map is fitted once into `reference/station_areas.csv`, versioned on `main`; `python -m bikeshare.areas` refuses to overwrite it without `--force`, because refitting changes what every area means. `assign_areas()` keeps saved stations in their area and sends unseen stations to the nearest area centre (`new_station=True`).
 - **Quality** (`quality.py`): pure functions over DataFrames returning `CheckResult(pass|warn|fail)`, aggregated into a `QualityReport` (worst status wins), saved as JSON under `data/quality/`. All thresholds are in `config.py`. Snapshot gaps are only ever `warn` because run timing is never guaranteed.
 - **Failure policy** (deliberate, keep it): failed quality checks are logged at ERROR but the data is still stored; weather failing alone is non-fatal; the CLI exits non-zero only when TfL can't be collected (unreachable after retries, or zero stations). The previous snapshot is loaded *before* writing the new one so checks compare against the last run.
 - **Data branch**: collected Parquet is committed by `ingest.yml` (triggered every 15 min by an external timer via `workflow_dispatch`, with an hourly GitHub cron backup) to a dedicated `data` branch, never `main`. `data/` is gitignored on `main`. CI skips pushes to `data`.

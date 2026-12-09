@@ -11,6 +11,7 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 
 ### Areas: k-means with 30 areas (provisional, 9 Dec 2026)
 **Decision:** group stations with k-means on their location into `AREA_N_CLUSTERS = 30` areas, with a fixed random seed. The station→area map is computed once and saved, so an area means the same stations in every backtest fold. New stations join the nearest existing area.
+**Implementation:** `python -m bikeshare.areas --data-dir data` fitted the map on the 9 Dec 14:31 UTC snapshot: 795 stations in 30 areas of 13–44 stations each. Areas are numbered west to east (0 = Hammersmith, 29 = Cubitt Town) and named after their most common neighbourhood. The map is saved to `reference/station_areas.csv` on `main`, not the data branch, so it is versioned with the code that uses it. Re-running the command refuses to overwrite it without `--force`.
 **Evidence** (first ~23 hours of 15-minute data, from `scripts/explore.py`). The network covers about 11 × 17 km, and the median distance to the nearest station is 216 m.
 
 | Method | Areas | Stations per area | Docks per area |

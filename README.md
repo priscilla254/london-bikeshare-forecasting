@@ -117,6 +117,7 @@ src/bikeshare/
   areas.py, features.py, forecast/, experiment/   stubs for later stages
 scripts/explore.py  data exploration report behind the area and threshold choices
 app/             dashboard placeholder (Streamlit)
+reference/station_areas.csv  saved station -> area map (python -m bikeshare.areas)
 docs/            decisions and data dictionary
 .github/workflows/  ci.yml (lint + tests), ingest.yml (scheduled collection)
 ```

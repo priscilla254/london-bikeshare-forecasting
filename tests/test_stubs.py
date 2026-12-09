@@ -3,14 +3,13 @@
 import pandas as pd
 import pytest
 
-from bikeshare import areas, features
+from bikeshare import features
 from bikeshare.experiment import analysis, power, simulate, switchback
 from bikeshare.forecast import backtest, baselines, model
 
 EMPTY = pd.DataFrame()
 
 STUB_CALLS = [
-    lambda: areas.assign_areas(EMPTY),
     lambda: features.build_features(EMPTY, EMPTY, EMPTY),
     lambda: baselines.persistence(EMPTY),
     lambda: baselines.same_hour_last_week(EMPTY),

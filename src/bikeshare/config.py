@@ -72,6 +72,12 @@ MAX_GAP_MINUTES = 45
 # 13-44 stations each; a lat/lon grid left some cells with a single station.
 AREA_N_CLUSTERS = 30
 AREA_RANDOM_SEED = 0  # fixed so the same stations always form the same areas
+# Fitted once and versioned on `main` (not the data branch): every backtest fold
+# must use the same areas. Refit only on purpose: python -m bikeshare.areas --force
+AREA_MAP_PATH = Path("reference/station_areas.csv")
+# Fixed origin for turning lat/lon into km (Charing Cross, as for weather).
+AREA_ORIGIN_LAT = 51.5074
+AREA_ORIGIN_LON = -0.1278
 # An area counts as "empty" (or "full") when at least this share of its working
 # stations has 0 bikes (or 0 free docks). Stations reporting 0 docks are closed
 # and excluded. 30% is the main setting; results are also reported at every value
