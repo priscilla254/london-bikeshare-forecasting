@@ -21,7 +21,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from bikeshare import config
+from bikeshare import config, targets
+from bikeshare.areas import load_area_map
 from bikeshare.storage import connect
 
 # Kilometres per degree at London's latitude, so distances are roughly in km.
@@ -138,53 +139,42 @@ def compare_areas(st: pd.DataFrame) -> None:
         summarise_areas(st, kmeans_labels(st, k), f"k-means k={k}")
 
 
-def area_states(con, st: pd.DataFrame) -> pd.DataFrame:
-    """Share of working stations empty / full per area per snapshot (chosen k)."""
-    amap = pd.DataFrame(
-        {"station_id": st.station_id, "area": kmeans_labels(st, config.AREA_N_CLUSTERS)}
-    )
-    con.register("area_map", amap)
-    return con.sql("""
-        select t.fetched_at, a.area,
-          avg(case when n_bikes = 0 then 1.0 else 0 end) as share_empty,
-          avg(case when n_empty_docks = 0 then 1.0 else 0 end) as share_full
-        from tfl t join area_map a using (station_id)
-        where t.n_docks > 0               -- 0 docks means the station is closed
-        group by 1, 2 order by 2, 1
-    """).df()
+def area_snapshot_states(con) -> pd.DataFrame:
+    """Area shares per snapshot, using the saved area map and the definitions in
+    `bikeshare.targets` (in-service stations only), so this report and the
+    forecast targets always agree."""
+    tfl = con.sql("select * from tfl").df()
+    return targets.add_targets(targets.area_states(tfl, load_area_map()))
 
 
-def threshold_sensitivity(areas: pd.DataFrame) -> None:
+def threshold_sensitivity(states: pd.DataFrame) -> None:
     """How rare is 'area empty/full' at each candidate threshold?"""
-    header("5. Area empty/full rates by threshold")
-    n_areas = areas.area.nunique()
+    header("5. Area empty/full rates by threshold (saved area map)")
+    n_areas = states.area_id.nunique()
     for col in ("share_empty", "share_full"):
         for thr in config.AREA_THRESHOLD_SENSITIVITY:
-            hit = areas[col] >= thr
+            hit = (states[col] >= thr - 1e-9).fillna(False)
             print(
                 f"{col:11s} >= {thr:.0%}: true in {hit.mean():6.1%} of area-snapshots,"
-                f" {areas[hit].area.nunique():2d}/{n_areas} areas ever"
+                f" {states[hit].area_id.nunique():2d}/{n_areas} areas ever"
             )
 
 
-def persistence_strength(areas: pd.DataFrame) -> None:
+def persistence_strength(states: pd.DataFrame) -> None:
     """How often is an area's state the same 1 hour later? (the bar to beat)"""
     header("6. Persistence: same state 1 hour later")
-    snaps_per_hour = 60 // config.EXPECTED_INTERVAL_MINUTES
-    for col, thr in (
-        ("share_empty", config.AREA_EMPTY_SHARE),
-        ("share_full", config.AREA_FULL_SHARE),
+    has_target = states.target_empty.notna()
+    print(f"area-snapshots with a 1h target: {has_target.mean():.1%}")
+    for label, changes, now, later, thr in (
+        ("empty", "empty_changes", "is_empty", "target_empty", config.AREA_EMPTY_SHARE),
+        ("full", "full_changes", "is_full", "target_full", config.AREA_FULL_SHARE),
     ):
-        now = areas[col] >= thr
-        # Approximate: assumes regular ~15-min snapshots.
-        later = now.groupby(areas.area).shift(-snaps_per_hour)
-        ok = later.notna()
-        later = later[ok].astype(bool)
-        same = (now[ok] == later).mean()
-        turns_on = (~now[ok] & later).mean()
+        rows = states[has_target]
+        same = 1 - rows[changes].astype(bool).mean()
+        switches_on = (~rows[now].astype(bool) & rows[later].astype(bool)).mean()
         print(
-            f"{col} >= {thr:.0%}: same 1h later {same:.1%};"
-            f" switches on within the hour {turns_on:.1%}"
+            f"{label} (>= {thr:.0%}): same 1h later {same:.1%};"
+            f" switches on within the hour {switches_on:.1%}"
         )
 
 
@@ -218,9 +208,9 @@ def main() -> None:
     daily_pattern(con)
     st = station_locations(con)
     compare_areas(st)
-    areas = area_states(con, st)
-    threshold_sensitivity(areas)
-    persistence_strength(areas)
+    states = area_snapshot_states(con)
+    threshold_sensitivity(states)
+    persistence_strength(states)
     feed_freshness_by_hour(args.data_dir)
 
 
