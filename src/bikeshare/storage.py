@@ -17,7 +17,7 @@ Files are written to a temporary name first and then renamed into place. A
 rename is atomic, so a crash mid-write never leaves a half-written Parquet
 file for DuckDB to choke on.
 
-Weather note: every weather fetch returns ~48 hourly rows (yesterday + today),
+Weather note: every weather fetch returns ~72 hourly rows (yesterday, today, tomorrow),
 so consecutive snapshots overlap on `time`. That is deliberate: we keep each
 fetch as a "vintage". Feature code later picks the latest `fetched_at` per hour.
 """

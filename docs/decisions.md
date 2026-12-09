@@ -146,6 +146,25 @@ About 795 stations are returned per snapshot.
 - **One point:** a single point in central London is used for weather. London weather varies far less across the city than bike demand does.
 - **Every fetch kept:** each fetch overlaps the previous ones. All fetches are kept as "vintages" so features can use only the weather that was known at prediction time.
 
+### Feature table: a 15-minute grid with no look-ahead (9 Dec 2026)
+**Decision:** `features.build_features` gives one row per area per 15 minutes. At grid time t:
+- **State:** taken from the latest snapshot **at or before t**, if it's at most 20 minutes old (`FEATURE_MAX_SNAPSHOT_AGE_MINUTES`). Runs land about a minute after the quarter-hour, so a grid point normally uses a ~14-minute-old snapshot. If a run is missed, that row is dropped instead of quietly reusing older data. Duplicate snapshots collapse automatically.
+- **Lags:** read off a complete per-area grid. They cover the state 15 minutes, 1 hour, 1 day and 1 week earlier, plus the net bike change over 15 minutes and 1 hour (the demand proxy).
+- **Calendar:** London local hour, day of week, weekend and bank holiday, plus sin/cos of the hour so linear models see 23:00 and 00:00 as neighbours.
+- **Weather:** current hour and next hour, from the most recent fetch made at or before t.
+- **Target:** reuses `targets.add_targets` on the grid. "Nearest to t + 60 min" is then exactly the grid point t + 60 min, so there's still only one target definition.
+
+**Why:** a feature that uses data from after t makes a backtest look better than live use would be. A test checks this directly: features computed with all data and with data cut off at t must be identical.
+**Trade-off:** taking the snapshot at or before t means the state is ~14 minutes old at prediction time. Snapping a 08:01 snapshot to the 08:00 grid point would be fresher, but it would be using a minute of the future.
+
+### Bank holidays: hard-coded list (9 Dec 2026)
+**Decision:** England & Wales bank holidays for 2026–27 are listed in `config.UK_BANK_HOLIDAYS`, checked against gov.uk's published list. `features.bank_holidays` raises an error if the data reaches a year the list doesn't cover.
+**Why:** this avoids a new dependency (the `holidays` package) for 8 dates a year. Failing loudly means the list can't silently go out of date.
+
+### Weather fetch extended to tomorrow (changed 9 Dec 2026)
+**What happened:** with `forecast_days=1`, each fetch ended at midnight UTC. Building features showed that from 23:00 there was no next-hour forecast, and at 00:00 no current-hour weather, in any fetch.
+**Decision:** `forecast_days=2`. Each fetch is now about 72 hourly rows instead of 48, which is still a few KB. Data collected before the change keeps those small nightly gaps, and the features leave them missing.
+
 ### Secrets and configuration
 The optional `TFL_APP_KEY` is read from an environment variable (a GitHub Actions secret in CI). Nothing reads `.env` files, which avoids an extra dependency. TfL works without a key at one request per 15 minutes.
 

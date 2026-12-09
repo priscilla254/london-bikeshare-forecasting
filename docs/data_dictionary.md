@@ -38,7 +38,7 @@ This is a snapshot of how many bikes and docks are free at each station. It is *
 **Unique key:** `fetched_at` + `time`.
 **Source:** Open-Meteo forecast API, one point at 51.5074, -0.1278 (Charing Cross), with `past_days=1&forecast_days=1`.
 
-Each fetch returns about 48 hours: yesterday and today, including forecast hours. Consecutive fetches therefore **overlap on `time`**. That is intended: each fetch is kept as a separate "vintage". When joining weather to bike data, use the latest `fetched_at` for each `time` that was available at prediction time.
+Each fetch returns about 72 hours: yesterday, today and tomorrow, including forecast hours (48 hours, without tomorrow, before 9 Dec 2026). Consecutive fetches therefore **overlap on `time`**. That is intended: each fetch is kept as a separate "vintage". When joining weather to bike data, use the latest `fetched_at` for each `time` that was available at prediction time.
 
 | Column | Type | Description | Source field |
 |---|---|---|---|
@@ -93,6 +93,25 @@ Computed on demand, not stored: `targets.add_targets(targets.area_states(tfl, lo
 | `target_time` | timestamp (UTC), nullable | The snapshot nearest to `fetched_at` + 60 min, if within 10 min; otherwise missing. |
 | `target_empty`, `target_full` | boolean, nullable | The area's state at `target_time`: **what the forecast predicts**. |
 | `empty_changes`, `full_changes` | boolean, nullable | True where the state at `target_time` differs from now. Used to score models on the rows where "same as now" is wrong. |
+
+## Derived: feature table
+
+Computed on demand, not stored: `features.build_features(tfl, weather, load_area_map())`. One row per `(area_id, time)`, where `time` is a 15-minute grid time in UTC. **Every column except the targets uses only data available at `time`.**
+
+| Columns | Description |
+|---|---|
+| `area_id`, `area_name`, `time` | Keys. |
+| `snapshot_time`, `snapshot_age_minutes` | The snapshot used: the latest at or before `time`, at most 20 minutes old. Grid times without one are dropped. |
+| `n_in_service`, `bikes`, `free_docks`, `share_empty`, `share_full`, `is_empty`, `is_full` | The area's current state, as in the area-state table above. |
+| `fill` | `bikes / (bikes + free_docks)`: how full the area's usable docks are. |
+| `<col>_lag_15m`, `_lag_1h`, `_lag_1d`, `_lag_7d` | `share_empty`, `share_full` and `fill` that long before `time`. Missing if that grid time had no snapshot, or the history is too short. |
+| `is_empty_lag_7d`, `is_full_lag_7d` | State one week earlier, for the same-hour-last-week baseline. |
+| `bikes_change_15m`, `bikes_change_1h` | Net bikes gained (+) or lost (−): the demand proxy. It mixes rentals, returns and rebalancing. |
+| `hour`, `day_of_week`, `is_weekend`, `is_bank_holiday` | London local time. `day_of_week`: Monday = 0. |
+| `hour_sin`, `hour_cos` | Time of day on a circle, for linear models. |
+| `temperature_c`, `precipitation_mm`, `wind_speed_kmh` | Weather for the hour containing `time`, from the latest fetch made at or before `time`. |
+| `*_next_hour` | The same for the following hour (a forecast at `time`). |
+| `target_time`, `target_empty`, `target_full`, `empty_changes`, `full_changes` | The area's state at `time` + 60 minutes, as in the area-state table. Missing for the newest hour and around gaps; train and score only where `target_empty` is known. |
 
 ## Partition column `date`
 

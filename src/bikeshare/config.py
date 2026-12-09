@@ -17,7 +17,9 @@ WEATHER_PARAMS = {
     "longitude": -0.1278,
     "hourly": "temperature_2m,precipitation,wind_speed_10m",
     "past_days": 1,
-    "forecast_days": 1,
+    # 2, not 1: with 1 the fetch ends at midnight UTC, so from 23:00 there was no
+    # next-hour forecast, and at 00:00 no current hour (found building features).
+    "forecast_days": 2,
     "timezone": "UTC",
 }
 
@@ -90,3 +92,22 @@ AREA_THRESHOLD_SENSITIVITY = (0.20, 0.30, 0.40)
 # to t + horizon, if one is within the tolerance; otherwise the target is missing.
 TARGET_HORIZON_MINUTES = 60
 TARGET_TOLERANCE_MINUTES = 10
+
+# --- Features ------------------------------------------------------------------
+# Features live on a regular grid. Each grid time uses the latest snapshot at or
+# before it, if no older than this: runs land ~1 min after the quarter-hour, so a
+# grid point normally uses a ~14-min-old snapshot; 20 allows for jitter, while a
+# missed run leaves a gap instead of silently reusing older data.
+FEATURE_GRID_MINUTES = 15
+FEATURE_MAX_SNAPSHOT_AGE_MINUTES = 20
+# England & Wales bank holidays (source: gov.uk/bank-holidays), hard-coded to avoid
+# a dependency. features.bank_holidays() raises if the data reaches an uncovered
+# year, so extend this list then.
+UK_BANK_HOLIDAYS = [
+    # 2026
+    "2026-01-01", "2026-04-03", "2026-04-06", "2026-05-04",
+    "2026-05-25", "2026-08-31", "2026-12-25", "2026-12-28",
+    # 2027
+    "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-03",
+    "2027-05-31", "2027-08-30", "2027-12-27", "2027-12-28",
+]  # fmt: skip
