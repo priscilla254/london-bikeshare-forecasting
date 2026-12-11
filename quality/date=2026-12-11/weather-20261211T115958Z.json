@@ -1,0 +1,19 @@
+{
+  "dataset": "weather",
+  "fetched_at": "2026-12-11T11:59:58+00:00",
+  "status": "pass",
+  "checks": [
+    {
+      "name": "weather_rows",
+      "status": "pass",
+      "message": "72 hourly rows",
+      "details": {}
+    },
+    {
+      "name": "weather_nulls",
+      "status": "pass",
+      "message": "no null weather values",
+      "details": {}
+    }
+  ]
+}
