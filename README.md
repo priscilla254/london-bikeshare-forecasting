@@ -11,7 +11,7 @@ A bike-share operator loses rides when a docking area has no bikes (nobody can s
 - **Forecast:** for each area, how likely is it to be empty or full 1 hour from now?
 - **Experiment (simulated):** would a credit for returning bikes to low-stock areas reduce the share of area-hours with no bikes?
 
-**Recommendation:** `TODO: fill after backtest and experiment.`
+**Recommendation:** Data is still being collected. A recommendation will follow after the backtest and simulated experiment.
 
 ## Status
 
@@ -128,4 +128,4 @@ docs/            decisions and data dictionary
 
 ## Results
 
-`TODO: fill after backtest.` No forecast or experiment results exist yet.
+Data is still being collected. Forecast and experiment results will follow.
