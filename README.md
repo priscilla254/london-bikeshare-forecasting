@@ -19,13 +19,14 @@ A bike-share operator loses rides when a docking area has no bikes (nobody can s
 - [x] Data-quality checks on every snapshot
 - [x] Append-only Parquet storage, queried with DuckDB
 - [x] CI (lint and tests) and a scheduled collection workflow every 15 minutes
-- [ ] Group stations into areas
-- [ ] Features (lags, calendar, weather join)
-- [ ] Baselines, models and walk-forward backtest
+- [x] Group stations into areas (30 areas, k-means, saved map)
+- [x] Features (lags, calendar, weather join) and 1-hour-ahead targets
+- [x] Baselines (persistence, same hour last week)
+- [ ] Models and walk-forward backtest
 - [ ] Simulated experiment: power, switchback design, analysis, CUPED, A/A tests
 - [ ] Dashboard
 
-Collection comes first because the forecast needs weeks of history. Later stages exist as stubs that describe their plan (see `src/bikeshare/forecast/` and `src/bikeshare/experiment/`).
+Collection comes first because the forecast needs weeks of history. The models, backtest and simulated experiment exist as stubs that describe their plan (see `src/bikeshare/forecast/` and `src/bikeshare/experiment/`). No forecast metrics are reported yet.
 
 ## Data sources and limits
 
@@ -54,7 +55,7 @@ flowchart LR
     qc --> store["storage.py<br/>append-only Parquet"]
     store --> branch[("data branch<br/>tfl/ weather/ quality/")]
     branch --> duck["DuckDB views"]
-    duck -.-> later["areas, features, forecast,<br/>simulated experiment, dashboard<br/>(planned)"]
+    duck -.-> later["areas, features, baselines<br/>(built); models, backtest,<br/>simulated experiment, dashboard<br/>(planned)"]
 ```
 
 Each run:
