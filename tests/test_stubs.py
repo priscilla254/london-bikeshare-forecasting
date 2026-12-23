@@ -4,12 +4,11 @@ import pandas as pd
 import pytest
 
 from bikeshare.experiment import analysis, power, simulate, switchback
-from bikeshare.forecast import backtest, model
+from bikeshare.forecast import backtest
 
 EMPTY = pd.DataFrame()
 
 STUB_CALLS = [
-    lambda: model.fit(EMPTY, pd.Series(dtype=float)),
     lambda: backtest.walk_forward(EMPTY),
     lambda: power.required_area_hours(0.1, 0.02, 0.05),
     lambda: simulate.inject_effect(EMPTY, pd.Series(dtype=int), 0.1),

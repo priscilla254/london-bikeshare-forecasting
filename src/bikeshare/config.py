@@ -111,6 +111,11 @@ FEATURE_MAX_SNAPSHOT_AGE_MINUTES = 20
 # weekends and this season, so quiet days can't flatter a model.
 # TODO: confirm the end date from data once normal weeks resume in January.
 HOLIDAY_SEASONS = [("2026-12-21", "2027-01-03")]
+# --- Models --------------------------------------------------------------------
+# Inverse strength of the logistic regression's L2 penalty: smaller C = weights
+# pulled harder towards 0. 1.0 is scikit-learn's default; tune it in the backtest
+# only on training folds, never on the days being scored.
+MODEL_LOGISTIC_C = 1.0
 # England & Wales bank holidays (source: gov.uk/bank-holidays), hard-coded to avoid
 # a dependency. features.bank_holidays() raises if the data reaches an uncovered
 # year, so extend this list then.

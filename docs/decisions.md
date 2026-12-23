@@ -111,6 +111,14 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 ### Models: simple first
 **Decision:** a regularised linear/logistic model first, then LightGBM.
 **Why:** the simple model is easy to explain and gives a second reference point. LightGBM has to justify its extra complexity against it.
+**Logistic regression implementation** (`forecast/model.py`, 23 Dec 2026). One model per target ("empty", "full"), built as a scikit-learn pipeline that is fitted on training rows only:
+- **Inputs:** 28 numeric features (state now, 15-minute and 1-hour lags, the bike-change demand proxy, 1-day and 1-week lags, the last-week-at-t+1h input, hour as sin/cos, weather now and next hour), 5 yes/no flags, and area and weekday as one-hot columns, so each area gets its own baseline risk. A guard refuses any `target_*` or `*_changes` column as an input.
+- **Missing values:** filled with the training median, plus a "was missing" indicator, so the model can tell "unknown" from "typical". A feature with no values at all in training (the 1-week lags in the first week) is kept as a constant instead of being dropped, so the set of inputs never changes between folds.
+- **Scaling:** standardised, so the L2 penalty treats every feature equally and the weights are comparable. `coefficients()` lists them with odds ratios, to explain the model.
+- **Regularisation:** L2 with `C = 1.0` (`config.MODEL_LOGISTIC_C`), to be tuned only on training folds.
+- **No class re-weighting:** re-weighting the rare class would inflate the probabilities, and the operator needs honest ones ("30% means 30%"). Rarity is handled in how we score, not in training.
+
+**Known risk with little data:** with only a handful of working days, each day's weather acts almost like a label for that day, and the 1-week lags only exist for the later training days. Either can pick up accidental correlations. More weeks of data, the walk-forward backtest, and tuning `C` are the checks against this.
 
 ### Experiment: simulated incentive with a switchback design
 **Decision:** simulate a credit that rewards riders for returning bikes to low-stock areas.

@@ -118,7 +118,7 @@ src/bikeshare/
   areas.py       stations -> 30 areas (k-means), saved map
   targets.py     area empty/full states and 1-hour-ahead targets
   features.py    feature table: 15-min grid, lags, calendar, weather, targets
-  forecast/      baselines.py (persistence, same hour last week); model and backtest are stubs
+  forecast/      baselines.py (persistence, same hour last week), model.py (logistic regression; LightGBM next); backtest is a stub
   experiment/    stubs for the simulated experiment
 scripts/explore.py  data exploration report behind the area and threshold choices
 app/             dashboard placeholder (Streamlit)
