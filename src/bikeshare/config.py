@@ -52,12 +52,14 @@ MAX_STATION_DROP_FRACTION = 0.10
 # Feed health: the freshest station anywhere in London must be newer than this,
 # with a longer limit overnight when real silence is possible. Hours are London
 # local time (GMT/BST), because riding habits follow the clock, not UTC.
-# Starting values: revisit once a week of night-time snapshots exists.
+# Tightened 23 Dec 2026 from 60 / 240: over 16 nights (7-23 Dec) the freshest
+# station was never older than 6.9 min at night or 16.1 min by day, so these
+# still leave a wide margin while catching a frozen feed within the hour.
 LONDON_TZ = "Europe/London"
 NIGHT_START_HOUR = 0  # night is [00:00, 06:00) London time
 NIGHT_END_HOUR = 6
-FEED_STALE_AFTER_MINUTES_DAY = 60
-FEED_STALE_AFTER_MINUTES_NIGHT = 240
+FEED_STALE_AFTER_MINUTES_DAY = 30
+FEED_STALE_AFTER_MINUTES_NIGHT = 60
 # A single station unchanged for this long probably has a broken sensor or is
 # closed. Long enough that overnight quiet never triggers it; only ever a warning.
 STATION_STALE_AFTER_HOURS = 24

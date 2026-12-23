@@ -184,6 +184,16 @@ def test_silence_beyond_night_limit_fails():
     assert result.status == "fail"
 
 
+def test_default_limits_catch_a_frozen_feed_within_the_hour():
+    # Defaults tightened 23 Dec 2026: 30 min by day, 60 min at night.
+    day = snapshot_with_ages(utc("2026-12-08 14:00"), [timedelta(minutes=40)] * 10)
+    night = snapshot_with_ages(utc("2026-12-08 03:00"), [timedelta(minutes=75)] * 10)
+    quiet_night = snapshot_with_ages(utc("2026-12-08 03:00"), [timedelta(minutes=20)] * 10)
+    assert quality.check_feed_freshness(day).status == "fail"
+    assert quality.check_feed_freshness(night).status == "fail"
+    assert quality.check_feed_freshness(quiet_night).status == "pass"
+
+
 def test_feed_with_no_timestamps_fails():
     df = make_tfl()
     df["source_modified"] = pd.Series([pd.NaT] * len(df), dtype="datetime64[us, UTC]")

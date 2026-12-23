@@ -129,8 +129,8 @@ These are set in `config.py` as starting points, to be revisited once real data 
 |---|---|
 | Capacity tolerance | 2 docks |
 | Station-count drop that fails | more than 10% |
-| Feed frozen (fails), daytime 06:00–00:00 London time | freshest station older than 60 minutes |
-| Feed frozen (fails), night 00:00–06:00 London time | freshest station older than 4 hours |
+| Feed frozen (fails), daytime 06:00–00:00 London time | freshest station older than 30 minutes (60 until 23 Dec 2026) |
+| Feed frozen (fails), night 00:00–06:00 London time | freshest station older than 60 minutes (4 hours until 23 Dec 2026) |
 | Single station stale (warns only) | no update for 24 hours |
 | Gap that warns | over 45 minutes |
 
@@ -143,9 +143,9 @@ About 795 stations are returned per snapshot.
 - `feed_freshness` (can fail): looks at the most recently updated station in all of London. If even that one is old, the feed has stopped. The limit is longer at night, when there may genuinely be no rides at all. Day and night are decided in London local time (GMT/BST), because riding habits follow the clock, not UTC.
 - `stale_stations` (warns only): lists individual stations unchanged for 24 hours, which is long enough that overnight quiet never triggers it.
 
-**Trade-off:** a feed that freezes in the early hours is only flagged after up to 4 hours, or at 06:00 when the daytime limit applies. Data from those hours matters least.
+**Trade-off:** a feed that freezes in the early hours is flagged after up to 60 minutes (4 hours before 23 Dec). Data from those hours matters least.
 **First look (9 Dec 2026, one night):** even between 02:00 and 04:00 London time, the freshest station was never more than 2.6 minutes old, so both limits are very generous. Not changed yet: one night is not enough. Section 7 of `scripts/explore.py` prints this table.
-**TODO:** after about a week of night-time snapshots, check the freshest-station age by London hour (saved in every report as `freshest_age_minutes`) and set the day and night limits from that data.
+**Tightened (23 Dec 2026, 16 nights):** the freshest station was never older than 6.9 minutes at night or 16.1 minutes by day. The limits went from 60 / 240 minutes to **30 minutes by day and 60 at night**. That still leaves a wide margin, catches a frozen feed within the hour, and none of the 1,480 past snapshots would have failed.
 
 ### Weather: one point, every fetch kept
 - **One point:** a single point in central London is used for weather. London weather varies far less across the city than bike demand does.
