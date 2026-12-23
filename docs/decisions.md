@@ -82,10 +82,26 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 - **Past weather gets revised.** 38% of past hours changed between fetches (by up to 1 °C), which confirms that features must use the weather known at prediction time (see "Weather: one point, every fetch kept").
 
 ### Report working days, weekends and holidays separately (23 Dec 2026)
-**What we saw:** shortages are almost entirely a working-day, commuter effect. Over 7–23 Dec, areas were empty 4.9% of the time on working days, 0.35% at weekends and 0.3% in the holiday period. 553 of the 622 rows where an area's "empty" state changed within the hour were on working days. From Friday 18 Dec, as offices closed for Christmas, shortages almost vanished.
-**Decision:** each feature row gets a `period`: "working_day", "weekend" or "holiday" (a bank holiday, or a date in `config.HOLIDAY_SEASONS`, currently 18 Dec 2026 – 3 Jan 2027). The backtest reports every metric for each period separately, as well as overall. `is_holiday_season` is also available to the models as a feature.
+**What we saw:** shortages are almost entirely a working-day, commuter effect. Over 7–23 Dec, areas were empty 4.4% of the time on working days, 0.2% at weekends and 0.3% in the holiday period (21–23 Dec so far). 583 of the 622 rows where an area's "empty" state changed within the hour were on working days. From Friday 18 Dec, shortages almost vanished.
+**Decision:** each feature row gets a `period`: "working_day", "weekend" or "holiday" (a bank holiday, or a date in `config.HOLIDAY_SEASONS`, currently 21 Dec 2026 – 3 Jan 2027). The backtest reports every metric for each period separately, as well as overall. `is_holiday_season` is also available to the models as a feature.
 **Why:** on quiet days almost nothing changes, so every method looks excellent. Pooling them with working days would hide how well a model does when shortages actually happen.
-**Trade-off:** the holiday dates are a judgement. The start comes from the data. The end is a guess.
+**Season dates (revised 23 Dec 2026):** the season runs from **Mon 21 Dec 2026 to Sun 3 Jan 2027**, the London school break from the Monday to the Sunday before term restarts. A first version started it on Fri 18 Dec, the first quiet day in our data. That was earlier than every convention checked, and the history doesn't support it:
+- **Conventions:**
+  - TfL's festive operations run 24 Dec – 3 Jan.
+  - London schools break up after Fri 18 Dec, are off Mon 21 Dec – Fri 1 Jan (some to 3 Jan), and return around Mon 4 Jan.
+  - DfT traffic statistics exclude all school and public holidays.
+  - Prophet-style models flag only the days around 25 Dec. A Capital Bikeshare project found that too narrow, because the quiet days around Christmas caused most of its errors.
+- **TfL daily hires, 2011–2025 (excluding 2020–21)**, weekdays compared with mid-Nov to early-Dec:
+  - 11–18 Dec: 85–89% of normal.
+  - 19–22 Dec: 71–78%.
+  - 23 Dec – 1 Jan: 32–48%.
+  - Back to 85–95% from about 7 Jan.
+
+  In 2015/16, which had the same calendar as 2026/27 (Christmas on a Friday, 4 Jan a Monday), Fri 18 Dec was 101% of normal and the dip began Mon 21 Dec. Activity was back to 83–97% on Mon 4 and Tue 5 Jan.
+- **Our 18 Dec:** bike activity was 84% of the previous Friday, much like rainy Wed 16 Dec (81%). It was rainy (2.1 mm), a Friday, the last school day and a typical office-party day. It is treated as a quiet working day, not a holiday.
+- **The weekend before (19–20 Dec)** is left as an ordinary weekend: Sat 19 Dec 2015 was 129% of a normal Saturday (Christmas shopping). Weekends inside the break (26–27 Dec, 2–3 Jan) count as holiday.
+
+**Trade-off:** hire counts measure trips, not shortages, and the same-calendar evidence is one year. The end date is the least certain part.
 **TODO:** confirm the end of the holiday season from data once normal weeks resume in January. Most of the evidence comes from 2 normal working weeks (9–17 Dec), so backtest results firm up as January weeks arrive.
 
 ### Validation: walk-forward only

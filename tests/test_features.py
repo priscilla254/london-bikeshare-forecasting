@@ -116,15 +116,29 @@ def test_period_labels():
         [
             "2026-12-16 12:00",  # Wednesday
             "2026-12-12 12:00",  # Saturday
-            "2026-12-21 12:00",  # Monday, but inside the Christmas season
+            "2026-12-18 12:00",  # Friday, last school day: still a working day
+            "2026-12-19 12:00",  # Saturday before the break: an ordinary weekend
+            "2026-12-21 12:00",  # Monday, first day of the Christmas season
+            "2027-01-02 12:00",  # Saturday inside the break: holiday, not weekend
+            "2027-01-04 12:00",  # Monday, back to work
             "2026-05-04 12:00",  # early May bank holiday (a Monday)
             "2026-12-17 23:30",  # 23:30 UTC = 23:30 GMT, still the 17th: working day
         ],
         utc=True,
     )
     cal = features.add_calendar(pd.DataFrame({"time": times}))
-    assert cal["period"].tolist() == ["working_day", "weekend", "holiday", "holiday", "working_day"]
-    assert cal["is_holiday_season"].tolist() == [False, False, True, False, False]
+    assert cal["period"].tolist() == [
+        "working_day",
+        "weekend",
+        "working_day",
+        "weekend",
+        "holiday",
+        "holiday",
+        "working_day",
+        "holiday",
+        "working_day",
+    ]
+    assert cal["is_holiday_season"].tolist() == [False] * 4 + [True, True, False, False, False]
 
 
 def test_uncovered_year_fails_loudly():
