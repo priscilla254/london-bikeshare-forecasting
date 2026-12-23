@@ -144,14 +144,34 @@ def bank_holidays(times: pd.Series) -> pd.Series:
     return local_dates.isin(holidays)
 
 
+def holiday_season(times: pd.Series) -> pd.Series:
+    """True inside a `config.HOLIDAY_SEASONS` range (London local date, inclusive)."""
+    local_dates = times.dt.tz_convert(config.LONDON_TZ).dt.normalize().dt.tz_localize(None)
+    inside = pd.Series(False, index=times.index)
+    for start, end in config.HOLIDAY_SEASONS:
+        inside |= local_dates.between(pd.Timestamp(start), pd.Timestamp(end))
+    return inside
+
+
 def add_calendar(df: pd.DataFrame) -> pd.DataFrame:
-    """Hour, weekday, weekend and bank holiday, in London local time."""
+    """Hour, weekday, weekend, holidays and reporting period, in London local time.
+
+    `period` is "holiday" (bank holiday or Christmas season), "weekend" or
+    "working_day". Shortages are almost all on working days, so the backtest
+    reports each period separately.
+    """
     out = df.copy()
     local = out["time"].dt.tz_convert(config.LONDON_TZ)
     out["hour"] = local.dt.hour
     out["day_of_week"] = local.dt.day_of_week  # Monday = 0
     out["is_weekend"] = out["day_of_week"] >= 5
     out["is_bank_holiday"] = bank_holidays(out["time"])
+    out["is_holiday_season"] = holiday_season(out["time"])
+    out["period"] = np.select(
+        [out["is_bank_holiday"] | out["is_holiday_season"], out["is_weekend"]],
+        ["holiday", "weekend"],
+        default="working_day",
+    )
     # 23:00 and 00:00 are neighbours; sin/cos puts the hour on a circle so linear
     # models see that (tree models like LightGBM can use `hour` directly).
     angle = 2 * np.pi * (local.dt.hour + local.dt.minute / 60) / 24

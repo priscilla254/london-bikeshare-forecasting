@@ -24,7 +24,7 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 
 **Why:** a grid ignores where stations are. Some cells hold a single station, while busy central cells hold 50 times more. k-means follows the real layout and keeps areas of similar size. k=30 sits in the middle of the agreed 20–40 range: every area has at least 13 stations, so the area-level shares are not dominated by one or two docks.
 **Trade-off:** k-means borders are less intuitive than grid squares, and the result depends on the seed. Fixing the seed and saving the map handles the second point.
-**TODO:** re-run `scripts/explore.py` after ~2 weeks and confirm k=30 still gives even areas.
+**Re-checked 23 Dec 2026 (16 days of data): kept.** Refitting gives areas of 17–39 stations, and a grid still leaves cells holding a single station, so there's no reason to refit. 6 stations missing from the map are existing stations that were closed on 9 Dec; they joined the nearest area as designed.
 
 ### Forecast target and horizon
 **Decision:** the probability that an area is empty or full **1 hour ahead** (or the bikes available). 3 hours ahead is a second horizon if time allows.
@@ -55,7 +55,10 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 - On the same data: areas are empty in 5.3% and full in 2.1% of area-snapshots, and the state is the same an hour later in 96.9% (empty) and 98.0% (full) of rows.
 
 **Trade-off:** the value is a judgement from one December weekday. Weekends and warmer weather will shift these rates, and quiet residential areas may never reach any fixed threshold.
-**TODO:** after ~2 weeks of data, re-run the sensitivity table and pick the value where the event is true in roughly 5–10% of area-snapshots across a good spread of areas.
+**Re-checked 23 Dec 2026 (16 days of data): kept at 30%.**
+- Over all days the rate fell to 2.6% (empty) and 1.3% (full), because weekends and the Christmas season are quiet. On normal working days (Mon–Thu, 9–17 Dec) it was 4.0–6.6% (empty), close to the 5–10% aim. 21 areas were ever empty and 13 ever full, a wider spread than the first day suggested.
+- The cost is a thin set of events to learn from. Counted from 9 Dec, an area switched into "empty" within the hour 292 times at 30%, against 720 at 20%. For "full" it was 179 against 448.
+- Fallback: if the models clearly can't learn from the 30% events, move to 20–25%. The planned 20/30/40% sensitivity check will show this.
 
 ### Baselines
 **Decision:** persistence ("same as now") and same-hour-last-week. A model only counts if it beats both.
@@ -69,6 +72,7 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 ### Also evaluate on state changes (9 Dec 2026)
 **What we saw:** with the 30% rule, an area is in the same state 1 hour later about **97%** of the time for empty and **98%** for full. "Switches on within the hour" happens in only 1–1.5% of area-snapshots.
 **Decision:** besides overall metrics, the backtest reports metrics on the rows where the state changes within the hour. The key question is whether the model catches areas *about to* run out, and how much warning it gives.
+**Update (23 Dec 2026):** over 16 days, the state is the same an hour later 98.6% (empty) and 99.1% (full) of the time, because quiet weekends and holidays barely change. Scoring the change rows matters even more.
 **Why:** overall accuracy would let persistence win almost by default, even though it can never warn about a new shortage. Warning about new shortages is what an operator needs.
 
 ### Cleaning rules found while exploring (9 Dec 2026)
@@ -76,6 +80,13 @@ Design decisions and the reasoning behind them. The first section was fixed befo
 - **Closed stations still say `installed=true`.** Three stations reported 0 or 1 docks for a while (Maida Vale, Regency Street, Lancaster Drive). A station with 0 docks is out of service and is excluded, not counted as empty.
 - **Duplicate snapshots happen.** GitHub's backup run fired at 01:16 on 9 Dec, 30 seconds after the 01:15 timer run. Feature code resamples to the 15-minute grid, so the duplicate collapses into one point.
 - **Past weather gets revised.** 38% of past hours changed between fetches (by up to 1 °C), which confirms that features must use the weather known at prediction time (see "Weather: one point, every fetch kept").
+
+### Report working days, weekends and holidays separately (23 Dec 2026)
+**What we saw:** shortages are almost entirely a working-day, commuter effect. Over 7–23 Dec, areas were empty 4.9% of the time on working days, 0.35% at weekends and 0.3% in the holiday period. 553 of the 622 rows where an area's "empty" state changed within the hour were on working days. From Friday 18 Dec, as offices closed for Christmas, shortages almost vanished.
+**Decision:** each feature row gets a `period`: "working_day", "weekend" or "holiday" (a bank holiday, or a date in `config.HOLIDAY_SEASONS`, currently 18 Dec 2026 – 3 Jan 2027). The backtest reports every metric for each period separately, as well as overall. `is_holiday_season` is also available to the models as a feature.
+**Why:** on quiet days almost nothing changes, so every method looks excellent. Pooling them with working days would hide how well a model does when shortages actually happen.
+**Trade-off:** the holiday dates are a judgement. The start comes from the data. The end is a guess.
+**TODO:** confirm the end of the holiday season from data once normal weeks resume in January. Most of the evidence comes from 2 normal working weeks (9–17 Dec), so backtest results firm up as January weeks arrive.
 
 ### Validation: walk-forward only
 **Decision:** walk-forward (rolling-origin) backtesting. Never random train/test splits.

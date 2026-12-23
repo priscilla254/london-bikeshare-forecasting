@@ -102,6 +102,12 @@ TARGET_TOLERANCE_MINUTES = 10
 # missed run leaves a gap instead of silently reusing older data.
 FEATURE_GRID_MINUTES = 15
 FEATURE_MAX_SNAPSHOT_AGE_MINUTES = 20
+# Christmas / New Year: offices close and shortages almost vanish (23 Dec 2026:
+# areas empty 4-6.6% of the time Mon-Thu 9-17 Dec, under 1% from Fri 18 Dec).
+# Inclusive London-local dates. Results are reported separately for working days,
+# weekends and this season, so quiet days can't flatter a model.
+# TODO: confirm the end date from data once normal weeks resume in January.
+HOLIDAY_SEASONS = [("2026-12-18", "2027-01-03")]
 # England & Wales bank holidays (source: gov.uk/bank-holidays), hard-coded to avoid
 # a dependency. features.bank_holidays() raises if the data reaches an uncovered
 # year, so extend this list then.

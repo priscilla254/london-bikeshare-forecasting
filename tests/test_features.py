@@ -111,6 +111,22 @@ def test_bank_holiday_is_by_london_date():
     assert features.bank_holidays(times).tolist() == [True]
 
 
+def test_period_labels():
+    times = pd.to_datetime(
+        [
+            "2026-12-16 12:00",  # Wednesday
+            "2026-12-12 12:00",  # Saturday
+            "2026-12-21 12:00",  # Monday, but inside the Christmas season
+            "2026-05-04 12:00",  # early May bank holiday (a Monday)
+            "2026-12-17 23:30",  # 23:30 UTC = 23:30 GMT, still the 17th: working day
+        ],
+        utc=True,
+    )
+    cal = features.add_calendar(pd.DataFrame({"time": times}))
+    assert cal["period"].tolist() == ["working_day", "weekend", "holiday", "holiday", "working_day"]
+    assert cal["is_holiday_season"].tolist() == [False, False, True, False, False]
+
+
 def test_uncovered_year_fails_loudly():
     times = pd.Series(pd.to_datetime(["2031-06-01 12:00"], utc=True))
     with pytest.raises(ValueError, match="2031"):

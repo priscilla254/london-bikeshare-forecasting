@@ -108,6 +108,8 @@ Computed on demand, not stored: `features.build_features(tfl, weather, load_area
 | `last_week_empty_1h_ahead`, `last_week_full_1h_ahead` | The state at `time` + 1 h − 7 days: the moment last week that matches what we predict. Input to the same-hour-last-week baseline. Observed long before `time`, so not a leak. |
 | `bikes_change_15m`, `bikes_change_1h` | Net bikes gained (+) or lost (−): the demand proxy. It mixes rentals, returns and rebalancing. |
 | `hour`, `day_of_week`, `is_weekend`, `is_bank_holiday` | London local time. `day_of_week`: Monday = 0. |
+| `is_holiday_season` | Date inside `config.HOLIDAY_SEASONS` (Christmas / New Year, London local date). |
+| `period` | `"working_day"`, `"weekend"` or `"holiday"` (bank holiday or holiday season). The backtest reports each separately. |
 | `hour_sin`, `hour_cos` | Time of day on a circle, for linear models. |
 | `temperature_c`, `precipitation_mm`, `wind_speed_kmh` | Weather for the hour containing `time`, from the latest fetch made at or before `time`. |
 | `*_next_hour` | The same for the following hour (a forecast at `time`). |
